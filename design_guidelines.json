@@ -1,0 +1,107 @@
+{
+  "project_name": "NXT.COACH",
+  "theme": "dark",
+  "archetype": "Jewel & Luxury",
+  "description": "Premium AI Coaching App (Landing Page + SaaS Chat App). Extracted visual language from existing iPhone mockup.",
+  "design_tokens": {
+    "colors": {
+      "background": {
+        "start": "#3a2810",
+        "mid": "#1e1408",
+        "end": "#080602"
+      },
+      "primary": {
+        "gold_gradient_start": "#fac840",
+        "gold_gradient_mid": "#e09010",
+        "gold_gradient_end": "#c87808",
+        "amber_accent": "#e8a020"
+      },
+      "card": {
+        "bg_start": "rgba(28, 22, 10, 0.9)",
+        "bg_end": "rgba(14, 11, 5, 0.95)",
+        "border": "rgba(232, 160, 32, 0.1)"
+      },
+      "text": {
+        "primary": "#ffffff",
+        "muted": "rgba(255, 255, 255, 0.4)",
+        "accent": "#e8a020"
+      }
+    },
+    "typography": {
+      "font_family": "Nunito, sans-serif",
+      "weights": {
+        "light": 300,
+        "regular": 400,
+        "medium": 500,
+        "semibold": 600,
+        "bold": 700
+      }
+    },
+    "radii": {
+      "card": "18px",
+      "pill": "22px",
+      "phone": "48px",
+      "button": "20px"
+    },
+    "shadows": {
+      "glow": "0 0 20px rgba(232, 160, 32, 0.15)",
+      "card": "0 8px 32px rgba(0, 0, 0, 0.3)",
+      "button": "0 4px 15px rgba(224, 144, 16, 0.4)"
+    }
+  },
+  "layout_patterns": {
+    "spacing": "Generous padding (p-6, p-8, p-12). Bento grids for subject cards.",
+    "alignment": "Left-aligned for textual data, center for marketing hero and auth.",
+    "auth_modal": "Centered glassmorphic card with deep amber glow against warm radial background.",
+    "subjects_grid": "Responsive grid (grid-cols-2 md:grid-cols-3 lg:grid-cols-5), gap-6, glass cards with hover glow effect.",
+    "chat_screen": "Sticky subject header. Chat bubbles use glass theme (user bubble slightly differentiated by border or glow). Text + Mic input pinned at bottom. Session history sidebar visible on desktop.",
+    "pricing": "3 tiered bento/card layout. Central 'Month' plan highlighted with active gold gradient border and inner glow."
+  },
+  "components": {
+    "buttons": "Pill-shaped (rounded-full). Primary uses the gold gradient text with transparent bg and border, or solid gold gradient bg with black text depending on emphasis. Must include hover states scaling up slightly.",
+    "inputs": "Glassmorphic (bg-black/20), 1px solid border (border-[#e8a020]/20), text-white. Focus: border-[#fac840] ring-1 ring-[#fac840]/50.",
+    "cards": "Glassmorphic surfaces with multi-stop radial backgrounds, 1px amber-tinted borders. Internal padding p-6 or p-8.",
+    "icons": "Lucide-react with `#fac840` or `#e8a020` fill/stroke."
+  },
+  "media": {
+    "images": [
+      {
+        "category": "voice_tutor",
+        "name": "Henry",
+        "url": "https://images.unsplash.com/photo-1764545973653-94c40d993495?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2Nzd8MHwxfHNlYXJjaHwxfHxwcm9mZXNzaW9uYWwlMjBtYWxlJTIwdGVhY2hlciUyMHBvcnRyYWl0JTIwZGFyayUyMGJhY2tncm91bmR8ZW58MHx8fHwxNzc2NTY1ODE0fDA&ixlib=rb-4.1.0&q=85",
+        "description": "Male AI tutor portrait for selection page"
+      },
+      {
+        "category": "voice_tutor",
+        "name": "Linda",
+        "url": "https://images.unsplash.com/photo-1758685848001-0396a85ba84f?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1MTN8MHwxfHNlYXJjaHwxfHxwcm9mZXNzaW9uYWwlMjBmZW1hbGUlMjB0ZWFjaGVyJTIwcG9ydHJhaXQlMjBkYXJrJTIwYmFja2dyb3VuZHxlbnwwfHx8fDE3NzY1NjU4MTR8MA&ixlib=rb-4.1.0&q=85",
+        "description": "Female AI tutor portrait for selection page"
+      },
+      {
+        "category": "background",
+        "name": "Amber Radial Overlay",
+        "url": "https://images.unsplash.com/photo-1627697586788-478c362e1ce0?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1Mjh8MHwxfHNlYXJjaHwxfHxhYnN0cmFjdCUyMHdhcm0lMjBkYXJrJTIwcmFkaWFsJTIwZ3JhZGllbnQlMjB0ZXh0dXJlfGVufDB8fHxibGFja3wxNzc2NTY1ODE0fDA&ixlib=rb-4.1.0&q=85",
+        "description": "Abstract background for auth or pricing to mix with CSS radial gradient"
+      }
+    ]
+  },
+  "testing_attributes": {
+    "convention": "data-testid='kebab-case-role-based'",
+    "examples": [
+      "data-testid='login-submit-button'",
+      "data-testid='voice-select-henry'",
+      "data-testid='chat-message-input'",
+      "data-testid='subject-card-math'"
+    ]
+  },
+  "instructions_to_main_agent": [
+    "Match the exact CSS gradients and border radii from the provided iPhone mockup.",
+    "Use Shadcn UI components for dropdowns, selects, dialogs (Auth Modal), and customize their Tailwind classes to match the 'Jewel & Luxury' dark theme (glass surfaces, amber borders).",
+    "Ensure global background strictly follows `#3a2810 -> #1e1408 -> #080602` radial-gradient.",
+    "All navigation/headers must be glassmorphic with backdrop-blur and 1px bottom border of `rgba(232,160,32,0.1)`.",
+    "Load Nunito font from Google Fonts globally.",
+    "No generic tech-blue or teal allowed. Restrict palette entirely to warm black/brown/amber/gold.",
+    "Generate .js and .jsx files, not .tsx files.",
+    "Use pure HTML + Tailwind for marketing-oriented layouts, heavily custom Shadcn for interactive components."
+  ]
+}
