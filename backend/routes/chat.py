@@ -177,6 +177,7 @@ def extract_user_name(message: str) -> Optional[str]:
 
 # ---------- LLM CALL ----------
 async def call_llm(messages: list, max_tokens: int = 600) -> str:
+    """Try OpenRouter first; on failure fall back to Emergent LLM Key."""
     client, model, provider = get_llm_client()
     if client is None:
         raise HTTPException(
@@ -193,6 +194,30 @@ async def call_llm(messages: list, max_tokens: int = 600) -> str:
         return resp.choices[0].message.content
     except Exception as e:
         logger.warning(f"LLM call failed ({provider}/{model}): {e}")
+
+        # Fallback to Emergent if primary was OpenRouter
+        if provider == "openrouter":
+            emergent_key = os.environ.get("EMERGENT_LLM_KEY", "").strip()
+            if emergent_key:
+                try:
+                    from openai import AsyncOpenAI
+                    global _emergent_client
+                    if _emergent_client is None:
+                        _emergent_client = AsyncOpenAI(
+                            base_url="https://integrations.emergentagent.com/llm",
+                            api_key=emergent_key,
+                        )
+                    logger.info("Falling back to Emergent LLM Key (claude-sonnet-4-5)")
+                    resp = await _emergent_client.chat.completions.create(
+                        model="claude-sonnet-4-5-20250929",
+                        messages=messages,
+                        max_tokens=max_tokens,
+                        temperature=0.7,
+                    )
+                    return resp.choices[0].message.content
+                except Exception as e2:
+                    logger.error(f"Emergent fallback also failed: {e2}")
+                    raise
         raise
 
 
@@ -310,13 +335,10 @@ async def chat_endpoint(req: ChatRequest, request: Request):
         }
     user_id = user["_id"]
 
-    is_free_phase, has_minutes, free_count = check_user_access(user)
-    if user_id and not is_free_phase and not has_minutes:
-        return {
-            "message": "Ваши бесплатные сообщения закончились. Пожалуйста, выберите тариф для продолжения.",
-            "type": "tariff_prompt",
-            "needs_tariff": True,
-        }
+    # ТЕСТОВЫЙ РЕЖИМ: без лимитов и без тарифных заглушек
+    is_free_phase = True
+    has_minutes = True
+    free_count = 0
 
     sid = f"{user_id or 'anon'}_{req.session_id}"
     try:
@@ -360,21 +382,20 @@ async def chat_endpoint(req: ChatRequest, request: Request):
 
             upd = build_counter_updates(user, is_free_phase, free_count, ai_response)
             if upd:
+                # В тестовом режиме счётчики оставляем, но не блокируем
                 await db.users.update_one({"_id": ObjectId(user_id)}, {"$set": upd})
 
             hw = extract_homework(ai_response)
             if hw:
                 asyncio.create_task(save_homework(user_id, hw))
 
-        minutes_left_out = None if is_free_phase else max(0, (user.get("minutes_left", 0) or 0) - 1)
-
         return {
             "message": ai_response,
             "type": "ai_response",
-            "needs_tariff": free_count + 2 >= 12 and not has_minutes and user_id is not None,
-            "minutes_left": minutes_left_out,
-            "is_free_phase": is_free_phase,
-            "free_messages_used": free_count + 2 if is_free_phase else 12,
+            "needs_tariff": False,
+            "minutes_left": None,
+            "is_free_phase": True,
+            "free_messages_used": 0,
         }
     except HTTPException:
         raise

@@ -1,12 +1,11 @@
 import { useEffect, useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { api } from "@/lib/api";
-import { useAuth } from "@/lib/auth";
 import henryPhoto from "@/assets/henry.jpg";
 import lindaPhoto from "@/assets/linda.jpg";
 import {
   Code2, Sigma, Atom, FlaskConical, Dna, Languages,
-  Landmark, BookOpen, TrendingUp, Scale, LogOut,
+  Landmark, BookOpen, TrendingUp, Scale,
 } from "lucide-react";
 
 const ICONS = {
@@ -16,7 +15,6 @@ const ICONS = {
 export default function SubjectsPage() {
   const [subjects, setSubjects] = useState([]);
   const [selectedSubject, setSelectedSubject] = useState(null);
-  const { user, updatePrefs, logout } = useAuth();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -25,10 +23,12 @@ export default function SubjectsPage() {
 
   const selectSubject = (id) => setSelectedSubject(id);
 
-  const startWithMentor = async (voice) => {
+  const startWithMentor = (voice) => {
     if (!selectedSubject) return;
-    await updatePrefs({ selected_subject: selectedSubject, selected_voice: voice });
-    navigate("/chat");
+    // сохраняем локально (тестовый режим — без бэкенд-профилей)
+    localStorage.setItem("nxt_subject", selectedSubject);
+    localStorage.setItem("nxt_voice", voice);
+    navigate(`/chat?subject=${selectedSubject}&voice=${voice}`);
   };
 
   const selectedSubjectObj = subjects.find((s) => s.id === selectedSubject);
@@ -47,12 +47,7 @@ export default function SubjectsPage() {
           </div>
           <div style={{ fontWeight: 700, letterSpacing: ".18em", fontSize: 13 }}>NXT.COACH</div>
         </Link>
-        <div className="flex items-center gap-3 text-sm">
-          <span className="hidden sm:block text-white/50">{user?.name}</span>
-          <button onClick={logout} className="nxt-dark-btn rounded-full px-4 py-2 flex items-center gap-1.5" data-testid="logout-btn">
-            <LogOut size={14} /> Выйти
-          </button>
-        </div>
+        <div className="text-[10px] uppercase tracking-[0.2em] text-white/40 font-semibold">ТЕСТОВЫЙ РЕЖИМ</div>
       </nav>
 
       <div className="max-w-5xl mx-auto px-6 py-6 md:py-10">
@@ -66,7 +61,6 @@ export default function SubjectsPage() {
           </p>
         </div>
 
-        {/* SUBJECTS GRID */}
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 md:gap-4 mb-12">
           {subjects.map((s) => {
             const Icon = ICONS[s.icon] || BookOpen;
@@ -101,7 +95,6 @@ export default function SubjectsPage() {
           })}
         </div>
 
-        {/* MENTORS — appear after subject is picked */}
         {selectedSubjectObj && (
           <div data-testid="mentor-section" className="animate-in">
             <div className="text-center mb-8">
@@ -137,9 +130,7 @@ export default function SubjectsPage() {
                   <div className="p-5 pt-3">
                     <div className="text-xl font-bold mb-1">{m.name}</div>
                     <div className="text-xs nxt-amber mb-3">{m.subtitle}</div>
-                    <div
-                      className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider nxt-gold-text opacity-90 group-hover:opacity-100 transition"
-                    >
+                    <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider nxt-gold-text opacity-90 group-hover:opacity-100 transition">
                       Начать занятие <span style={{ transition: "transform .2s" }} className="group-hover:translate-x-1 inline-block">→</span>
                     </div>
                   </div>
@@ -151,9 +142,7 @@ export default function SubjectsPage() {
       </div>
 
       <style>{`
-        .animate-in {
-          animation: slideUp .35s ease;
-        }
+        .animate-in { animation: slideUp .35s ease; }
         @keyframes slideUp {
           from { opacity: 0; transform: translateY(12px); }
           to   { opacity: 1; transform: translateY(0); }

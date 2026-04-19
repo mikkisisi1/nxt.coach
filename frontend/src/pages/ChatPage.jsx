@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate, Link, useSearchParams } from "react-router-dom";
 import { api, API } from "@/lib/api";
-import { useAuth } from "@/lib/auth";
 import henryPhoto from "@/assets/henry.jpg";
 import lindaPhoto from "@/assets/linda.jpg";
 import { ArrowLeft, Send, Mic, BookOpen } from "lucide-react";
@@ -24,17 +23,16 @@ const SUBJECTS_MAP = {
 };
 
 export default function ChatPage() {
-  const { user, logout, reload } = useAuth();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
   const [sessionId] = useState(() => genSessionId());
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const [recording, setRecording] = useState(false);
   const [error, setError] = useState("");
-  const [needsTariff, setNeedsTariff] = useState(false);
 
-  // TTS всегда включён и использует OpenAI (чёткие раздельные голоса male/female)
+  // TTS всегда вкл + провайдер OpenAI (чёткие раздельные голоса)
   const ttsEnabled = true;
   const ttsProvider = "openai";
 
@@ -43,8 +41,11 @@ export default function ChatPage() {
   const audioChunksRef = useRef([]);
   const currentAudioRef = useRef(null);
 
-  const voice = user?.selected_voice || "male";
-  const subject = user?.selected_subject || null;
+  // Subject / voice из URL или localStorage
+  const subject =
+    params.get("subject") || localStorage.getItem("nxt_subject") || null;
+  const voice =
+    params.get("voice") || localStorage.getItem("nxt_voice") || "male";
   const mentorName = voice === "female" ? "Проф. Линда" : "Проф. Генри";
   const mentorPhoto = voice === "female" ? lindaPhoto : henryPhoto;
 
@@ -53,23 +54,23 @@ export default function ChatPage() {
   }, [messages]);
 
   useEffect(() => {
-    if (!subject) {
-      navigate("/subjects");
-    }
+    if (!subject) navigate("/subjects");
   }, [subject, navigate]);
 
   const playTTS = async (text) => {
     if (!ttsEnabled) return;
     try {
       currentAudioRef.current?.pause();
-      const token = localStorage.getItem("nxt_token");
       const resp = await fetch(`${API}/tts`, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ text: text.slice(0, 1000), voice, language: "ru", session_id: sessionId, provider: ttsProvider }),
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text: text.slice(0, 1000),
+          voice,
+          language: "ru",
+          session_id: sessionId,
+          provider: ttsProvider,
+        }),
       });
       if (!resp.ok) return;
       const blob = await resp.blob();
@@ -88,8 +89,7 @@ export default function ChatPage() {
     setError("");
     setInput("");
     setSending(true);
-    const userMsg = { role: "user", content: msg, ts: new Date().toISOString() };
-    setMessages((m) => [...m, userMsg]);
+    setMessages((m) => [...m, { role: "user", content: msg, ts: new Date().toISOString() }]);
 
     try {
       const { data } = await api.post("/chat", {
@@ -99,12 +99,9 @@ export default function ChatPage() {
         voice,
         language: "ru",
       });
-
-      if (data.needs_tariff) setNeedsTariff(true);
       const aiMsg = { role: "assistant", content: data.message, ts: new Date().toISOString() };
       setMessages((m) => [...m, aiMsg]);
       playTTS(data.message);
-      reload();
     } catch (e) {
       const detail = e?.response?.data?.detail || "Ошибка отправки. Попробуй ещё раз.";
       setError(detail);
@@ -132,19 +129,14 @@ export default function ChatPage() {
         fd.append("language", "ru");
         fd.append("session_id", sessionId);
         try {
-          const token = localStorage.getItem("nxt_token");
-          const resp = await fetch(`${API}/stt`, {
-            method: "POST",
-            headers: { Authorization: `Bearer ${token}` },
-            body: fd,
-          });
+          const resp = await fetch(`${API}/stt`, { method: "POST", body: fd });
           const data = await resp.json();
           if (resp.ok && data.text) {
             send(data.text);
           } else {
             setError(data.detail || "STT не распознал голос.");
           }
-        } catch (e) {
+        } catch {
           setError("Не удалось отправить аудио.");
         }
       };
@@ -160,67 +152,69 @@ export default function ChatPage() {
     setRecording(false);
   };
 
-  const freeUsed = user?.free_messages_count || 0;
-  const freeLimit = 12;
-
   return (
     <div className="min-h-screen flex flex-col">
-      <nav className="px-4 md:px-10 py-4 flex items-center justify-between border-b" style={{borderColor:"rgba(232,160,32,.12)", background:"rgba(10,8,4,.7)", backdropFilter:"blur(18px)"}}>
+      <nav
+        className="px-4 md:px-10 py-4 flex items-center justify-between border-b"
+        style={{
+          borderColor: "rgba(232,160,32,.12)",
+          background: "rgba(10,8,4,.7)",
+          backdropFilter: "blur(18px)",
+        }}
+      >
         <div className="flex items-center gap-3">
-          <Link to="/subjects" className="nxt-dark-btn w-9 h-9 rounded-full flex items-center justify-center" data-testid="chat-back-btn">
-            <ArrowLeft size={16}/>
+          <Link
+            to="/subjects"
+            className="nxt-dark-btn w-9 h-9 rounded-full flex items-center justify-center"
+            data-testid="chat-back-btn"
+          >
+            <ArrowLeft size={16} />
           </Link>
-          <img src={mentorPhoto} alt={mentorName} className="w-10 h-10 rounded-full object-cover" style={{objectPosition:"center 10%", border:"1px solid rgba(232,160,32,.3)"}}/>
+          <img
+            src={mentorPhoto}
+            alt={mentorName}
+            className="w-10 h-10 rounded-full object-cover"
+            style={{ objectPosition: "center 10%", border: "1px solid rgba(232,160,32,.3)" }}
+          />
           <div>
             <div className="text-sm font-semibold flex items-center gap-2">
               {mentorName}
-              <span className="live-dot live-dot-anim" style={{width:6, height:6, borderRadius:"50%", background:"#22c55e", boxShadow:"0 0 6px #22c55e"}}/>
+              <span
+                className="live-dot live-dot-anim"
+                style={{ width: 6, height: 6, borderRadius: "50%", background: "#22c55e", boxShadow: "0 0 6px #22c55e" }}
+              />
             </div>
             <div className="text-[11px] text-white/50 flex items-center gap-1">
-              <BookOpen size={10}/> {SUBJECTS_MAP[subject] || "—"}
+              <BookOpen size={10} /> {SUBJECTS_MAP[subject] || "—"}
             </div>
           </div>
         </div>
-        <div className="flex items-center gap-2">
-          <span className="text-[10px] uppercase tracking-widest text-white/30 font-semibold">ОНЛАЙН</span>
-        </div>
+        <span className="text-[10px] uppercase tracking-widest text-white/30 font-semibold">ТЕСТОВЫЙ РЕЖИМ</span>
       </nav>
-
-      {/* Free counter bar */}
-      {user && (
-        <div className="px-4 md:px-10 py-2 border-b text-[11px] text-white/50 flex items-center justify-between" style={{borderColor:"rgba(232,160,32,.08)"}}>
-          <div>
-            {freeUsed < freeLimit ? (
-              <>Бесплатных сообщений: <span className="nxt-amber font-semibold">{Math.max(0, freeLimit - freeUsed)}</span> / {freeLimit}</>
-            ) : (
-              <>Минут осталось: <span className="nxt-amber font-semibold">{user?.minutes_left || 0}</span></>
-            )}
-          </div>
-          {needsTariff && (
-            <button onClick={() => navigate("/pricing")} className="nxt-amber hover:underline" data-testid="chat-upgrade-link">
-              Выбрать тариф →
-            </button>
-          )}
-        </div>
-      )}
 
       {/* MESSAGES */}
       <div className="flex-1 overflow-y-auto px-4 md:px-10 py-6">
         <div className="max-w-3xl mx-auto flex flex-col gap-4">
           {messages.length === 0 && (
             <div className="text-center py-14" data-testid="chat-empty-state">
-              <img src={mentorPhoto} alt={mentorName} className="w-24 h-24 rounded-full mx-auto mb-4 object-cover" style={{objectPosition:"center 10%", border:"2px solid rgba(232,160,32,.3)", boxShadow:"0 0 40px rgba(232,160,32,.2)"}}/>
-              <h2 className="text-2xl font-bold mb-2">Привет! Я {mentorName.replace("Проф. ","")}</h2>
+              <img
+                src={mentorPhoto}
+                alt={mentorName}
+                className="w-24 h-24 rounded-full mx-auto mb-4 object-cover"
+                style={{
+                  objectPosition: "center 10%",
+                  border: "2px solid rgba(232,160,32,.3)",
+                  boxShadow: "0 0 40px rgba(232,160,32,.2)",
+                }}
+              />
+              <h2 className="text-2xl font-bold mb-2">Привет! Я {mentorName.replace("Проф. ", "")}</h2>
               <p className="text-white/55 text-sm max-w-md mx-auto">
-                Предмет: <span className="nxt-amber">{SUBJECTS_MAP[subject]}</span><br/>
+                Предмет: <span className="nxt-amber">{SUBJECTS_MAP[subject]}</span>
+                <br />
                 Напиши или скажи, с чего начнём — темы, задачи, вопросы.
               </p>
               <div className="mt-6 flex flex-wrap gap-2 justify-center max-w-lg mx-auto">
-                {[
-                  "Объясни основы",
-                  "Проверь моё решение",
-                  "Дай задачу на отработку",
-                ].map((q) => (
+                {["Объясни основы", "Проверь моё решение", "Дай задачу на отработку"].map((q) => (
                   <button
                     key={q}
                     onClick={() => send(q)}
@@ -246,9 +240,18 @@ export default function ChatPage() {
                 }`}
                 style={
                   m.role === "user"
-                    ? { background: "linear-gradient(180deg, #fac840 0%, #e09010 100%)", borderBottomRightRadius: 6, boxShadow:"0 8px 22px rgba(200,120,0,.3)" }
+                    ? {
+                        background: "linear-gradient(180deg, #fac840 0%, #e09010 100%)",
+                        borderBottomRightRadius: 6,
+                        boxShadow: "0 8px 22px rgba(200,120,0,.3)",
+                      }
                     : m.role === "assistant"
-                    ? { background: "linear-gradient(160deg, rgba(28,22,10,.9), rgba(14,11,5,.95))", border: "1px solid rgba(232,160,32,.12)", borderBottomLeftRadius: 6, boxShadow:"0 6px 18px rgba(0,0,0,.4)" }
+                    ? {
+                        background: "linear-gradient(160deg, rgba(28,22,10,.9), rgba(14,11,5,.95))",
+                        border: "1px solid rgba(232,160,32,.12)",
+                        borderBottomLeftRadius: 6,
+                        boxShadow: "0 6px 18px rgba(0,0,0,.4)",
+                      }
                     : {}
                 }
                 data-testid={`chat-message-${m.role}`}
@@ -260,20 +263,38 @@ export default function ChatPage() {
 
           {sending && (
             <div className="flex justify-start">
-              <div className="px-4 py-3 rounded-2xl" style={{ background: "linear-gradient(160deg, rgba(28,22,10,.9), rgba(14,11,5,.95))", border: "1px solid rgba(232,160,32,.12)", borderBottomLeftRadius: 6 }}>
-                <span className="typing-dot"/><span className="typing-dot"/><span className="typing-dot"/>
+              <div
+                className="px-4 py-3 rounded-2xl"
+                style={{
+                  background: "linear-gradient(160deg, rgba(28,22,10,.9), rgba(14,11,5,.95))",
+                  border: "1px solid rgba(232,160,32,.12)",
+                  borderBottomLeftRadius: 6,
+                }}
+              >
+                <span className="typing-dot" />
+                <span className="typing-dot" />
+                <span className="typing-dot" />
               </div>
             </div>
           )}
-          <div ref={messagesEndRef}/>
+          <div ref={messagesEndRef} />
         </div>
       </div>
 
       {/* INPUT */}
-      <div className="border-t px-4 md:px-10 py-4" style={{borderColor:"rgba(232,160,32,.12)", background:"rgba(10,8,4,.8)", backdropFilter:"blur(16px)"}}>
+      <div
+        className="border-t px-4 md:px-10 py-4"
+        style={{
+          borderColor: "rgba(232,160,32,.12)",
+          background: "rgba(10,8,4,.8)",
+          backdropFilter: "blur(16px)",
+        }}
+      >
         <div className="max-w-3xl mx-auto">
           {error && (
-            <div className="text-xs text-red-300 mb-2" data-testid="chat-error">{error}</div>
+            <div className="text-xs text-red-300 mb-2" data-testid="chat-error">
+              {error}
+            </div>
           )}
           <div className="flex items-center gap-2">
             <button
@@ -284,10 +305,13 @@ export default function ChatPage() {
               data-testid="chat-mic-btn"
               style={recording ? { animation: "livePulse 1.2s ease-in-out infinite" } : {}}
             >
-              <Mic size={18}/>
+              <Mic size={18} />
             </button>
             <form
-              onSubmit={(e) => { e.preventDefault(); send(); }}
+              onSubmit={(e) => {
+                e.preventDefault();
+                send();
+              }}
               className="flex-1 flex items-center gap-2"
             >
               <input
@@ -304,7 +328,7 @@ export default function ChatPage() {
                 className="nxt-gold-btn w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0"
                 data-testid="chat-send-btn"
               >
-                <Send size={16}/>
+                <Send size={16} />
               </button>
             </form>
           </div>

@@ -13,8 +13,7 @@ export default function LandingPage() {
   const tabs = ["Программирование", "Математика", "Физика", "Английский"];
 
   const goStart = () => {
-    if (user) navigate("/subjects");
-    else navigate("/auth");
+    navigate("/subjects");
   };
 
   return (
@@ -232,20 +231,10 @@ export default function LandingPage() {
           <a href="/pricing" className="hover:text-white transition-colors">Тарифы</a>
         </div>
         <div className="flex items-center gap-3">
-          {user ? (
-            <button data-testid="nav-dashboard-btn" onClick={() => navigate("/subjects")} className="nxt-gold-btn px-5 py-2.5 rounded-full text-sm">
-              Занятие →
-            </button>
-          ) : (
-            <>
-              <button data-testid="nav-login-btn" onClick={() => navigate("/auth")} className="hidden sm:block text-sm text-white/70 hover:text-white transition-colors">
-                Войти
-              </button>
-              <button data-testid="nav-signup-btn" onClick={() => navigate("/auth?mode=register")} className="nxt-gold-btn px-5 py-2.5 rounded-full text-sm">
-                Начать
-              </button>
-            </>
-          )}
+          <div className="hidden sm:block text-[10px] uppercase tracking-[0.2em] text-white/40 font-semibold">ТЕСТОВЫЙ РЕЖИМ</div>
+          <button data-testid="nav-start-btn" onClick={() => navigate("/subjects")} className="nxt-gold-btn px-5 py-2.5 rounded-full text-sm">
+            Начать →
+          </button>
         </div>
       </nav>
 
@@ -268,10 +257,10 @@ export default function LandingPage() {
           </p>
           <div className="flex flex-wrap items-center gap-4">
             <button data-testid="hero-cta-btn" onClick={goStart} className="nxt-gold-btn px-7 py-4 rounded-full text-base">
-              Начать бесплатно →
+              Начать занятие →
             </button>
             <div className="text-xs text-white/50">
-              12 сообщений бесплатно · без карты
+              Без регистрации · тестовый режим
             </div>
           </div>
 
@@ -480,10 +469,10 @@ export default function LandingPage() {
         <div className="nxt-glass-card p-10 md:p-16 relative overflow-hidden nxt-glass-card-top">
           <div className="absolute -top-24 -right-24 w-96 h-96 rounded-full" style={{background:"radial-gradient(circle, rgba(232,160,32,.18) 0%, transparent 60%)", pointerEvents:"none"}}/>
           <h2 className="text-3xl md:text-5xl font-bold mb-4 tracking-tight relative">
-            Первые <span className="nxt-gold-text">12 сообщений</span> бесплатно
+            Попробуй <span className="nxt-gold-text">прямо сейчас</span>
           </h2>
           <p className="text-white/55 text-base md:text-lg max-w-xl mx-auto mb-8 relative">
-            Попробуй занятия с ИИ-ментором прямо сейчас. Без карты, без звонков.
+            Без регистрации, без карты — сразу живое занятие с ИИ-ментором.
           </p>
           <button data-testid="cta-footer-btn" onClick={goStart} className="nxt-gold-btn px-8 py-4 rounded-full text-base relative">
             Начать занятие →
