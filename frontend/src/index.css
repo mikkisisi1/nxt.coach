@@ -5,37 +5,40 @@
 @tailwind utilities;
 
 :root {
-  /* BACKGROUND */
-  --bg-base: #E8D9C4;
-  --bg-grad-from: #F5E9D4;
-  --bg-grad-to: #D4BFA3;
+  /* CORE PALETTE */
+  --off-white: #F6F4F2;
+  --off-white-lt: #FBFAF8;
+  --warm-grey: #D3C9BD;
+  --warm-grey-lt: #E2DAD0;
+  --warm-grey-dk: #BBB0A2;
+  --muted-tan: #AB9E8E;
+  --muted-tan-dk: #8F8374;
+  --brass: #B4986B;
+  --brass-lt: #C8AF84;
+  --brass-dk: #9B7F54;
+  --charcoal: #423E3B;
+  --charcoal-dk: #2E2B28;
+  --charcoal-lt: #5A5551;
 
-  /* CARDS */
-  --card-neutral: #FBF8F3;
-  --card-amber: #F2A95C;
-  --card-violet: #6B5FFF;
-  --card-black: #0E0E0E;
-  --card-green-bd: #22E07A;
+  /* BACKGROUND */
+  --bg-base: #E2DAD0;
+  --bg-grad-from: #EBE4D9;
+  --bg-grad-to: #CABFB1;
 
   /* TEXT */
-  --text-primary: #111111;
-  --text-secondary: #7A7266;
-  --text-on-dark: #FFFFFF;
-
-  /* ACCENT / GLOW */
-  --accent-check: #22E07A;
-  --glow-violet: #8A7BFF;
-  --glow-amber: #FFB86B;
+  --text-primary: var(--charcoal-dk);
+  --text-secondary: var(--muted-tan-dk);
+  --text-on-dark: #F6F4F2;
 
   /* RADII */
   --r-card: 20px;
   --r-pill: 999px;
 
   /* SHADOWS */
-  --sh-soft: 0 12px 40px rgba(90,60,30,0.10);
-  --sh-glow-v: 0 0 44px rgba(107,95,255,0.55);
-  --sh-glow-a: 0 0 36px rgba(255,160,80,0.55);
-  --sh-glow-g: 0 0 32px rgba(34,224,122,0.55);
+  --sh-soft:
+    0 2px 4px rgba(66, 62, 59, 0.06),
+    0 10px 24px rgba(66, 62, 59, 0.08),
+    0 22px 48px rgba(66, 62, 59, 0.08);
 }
 
 * { box-sizing: border-box; }
