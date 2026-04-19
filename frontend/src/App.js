@@ -4,7 +4,6 @@ import { AuthProvider, useAuth } from "@/lib/auth";
 import LandingPage from "@/pages/LandingPage";
 import AuthPage from "@/pages/AuthPage";
 import SubjectsPage from "@/pages/SubjectsPage";
-import VoicePage from "@/pages/VoicePage";
 import ChatPage from "@/pages/ChatPage";
 import PricingPage from "@/pages/PricingPage";
 
@@ -30,7 +29,6 @@ function App() {
             <Route path="/" element={<LandingPage />} />
             <Route path="/auth" element={<AuthPage />} />
             <Route path="/subjects" element={<Protected><SubjectsPage /></Protected>} />
-            <Route path="/voice" element={<Protected><VoicePage /></Protected>} />
             <Route path="/chat" element={<Protected><ChatPage /></Protected>} />
             <Route path="/pricing" element={<PricingPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />

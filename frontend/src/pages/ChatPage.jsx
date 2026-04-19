@@ -4,7 +4,7 @@ import { api, API } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import henryPhoto from "@/assets/henry.jpg";
 import lindaPhoto from "@/assets/linda.jpg";
-import { ArrowLeft, Send, Mic, Volume2, VolumeX, BookOpen, Settings2 } from "lucide-react";
+import { ArrowLeft, Send, Mic, BookOpen } from "lucide-react";
 
 function genSessionId() {
   return `s_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
@@ -31,10 +31,12 @@ export default function ChatPage() {
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const [recording, setRecording] = useState(false);
-  const [ttsEnabled, setTtsEnabled] = useState(true);
-  const [ttsProvider, setTtsProvider] = useState("openai"); // "openai" | "mimo"
   const [error, setError] = useState("");
   const [needsTariff, setNeedsTariff] = useState(false);
+
+  // TTS всегда включён и использует OpenAI (чёткие раздельные голоса male/female)
+  const ttsEnabled = true;
+  const ttsProvider = "openai";
 
   const messagesEndRef = useRef(null);
   const mediaRecorderRef = useRef(null);
@@ -180,29 +182,7 @@ export default function ChatPage() {
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <button
-            onClick={() => setTtsProvider(ttsProvider === "openai" ? "mimo" : "openai")}
-            className="nxt-dark-btn rounded-full px-3 py-2 text-[10px] uppercase tracking-wider font-semibold hidden md:flex items-center gap-1.5"
-            title={`Провайдер TTS: ${ttsProvider === "openai" ? "OpenAI (раздельные голоса)" : "Xiaomi MiMo (единый голос)"}`}
-            data-testid="chat-tts-provider"
-          >
-            {ttsProvider === "openai" ? "OpenAI" : "MiMo"}
-          </button>
-          <button
-            onClick={() => setTtsEnabled(!ttsEnabled)}
-            className="nxt-dark-btn w-9 h-9 rounded-full flex items-center justify-center"
-            title={ttsEnabled ? "Выключить озвучку" : "Включить озвучку"}
-            data-testid="chat-tts-toggle"
-          >
-            {ttsEnabled ? <Volume2 size={16}/> : <VolumeX size={16}/>}
-          </button>
-          <button
-            onClick={() => navigate("/subjects")}
-            className="nxt-dark-btn rounded-full px-3 py-2 text-xs hidden sm:flex items-center gap-1.5"
-            data-testid="chat-settings-btn"
-          >
-            <Settings2 size={13}/> Настройки
-          </button>
+          <span className="text-[10px] uppercase tracking-widest text-white/30 font-semibold">ОНЛАЙН</span>
         </div>
       </nav>
 
