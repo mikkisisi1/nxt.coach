@@ -29,7 +29,9 @@
 - ✅ `/chat` — полный интерфейс: текст, микрофон (STT), озвучка ответа (TTS), счётчик бесплатных сообщений, quick-prompts.
 - ✅ `/pricing` — 3 тарифа (Free / Month / Year) с STUB-активацией.
 - ✅ Бэкенд: auth (JWT+bcrypt), chat (Claude Sonnet 4.5 через Emergent LLM Key), payments stub.
-- ✅ **TTS** (OpenAI TTS-1 через Emergent): onyx для Генри, nova для Линды. Проверено — audio/mpeg 92 KB из 80-символьной фразы.
+- ✅ **TTS** — два провайдера с переключателем в чате:
+  - **OpenAI TTS-1** (через Emergent Key) — onyx для Генри, nova для Линды. Раздельные гендерные голоса.
+  - **Xiaomi MiMo-V2-TTS** (через `api.xiaomimimo.com/v1/chat/completions` с параметром `audio.voice=mimo_default`) — единый голос.
 - ✅ **STT** (OpenAI Whisper-1 через Emergent): распознаёт русскую речь корректно.
 - ✅ OpenRouter ключ пользователя сохранён в `.env` на случай перехода (но все LLM/TTS/STT сейчас через Emergent Integration — стабильнее).
 - ✅ Админ-пользователь auto-seed: `admin@nxt.coach` / `NxtCoach2026!`.

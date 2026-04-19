@@ -32,6 +32,7 @@ export default function ChatPage() {
   const [sending, setSending] = useState(false);
   const [recording, setRecording] = useState(false);
   const [ttsEnabled, setTtsEnabled] = useState(true);
+  const [ttsProvider, setTtsProvider] = useState("openai"); // "openai" | "mimo"
   const [error, setError] = useState("");
   const [needsTariff, setNeedsTariff] = useState(false);
 
@@ -66,7 +67,7 @@ export default function ChatPage() {
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({ text: text.slice(0, 1000), voice, language: "ru", session_id: sessionId }),
+        body: JSON.stringify({ text: text.slice(0, 1000), voice, language: "ru", session_id: sessionId, provider: ttsProvider }),
       });
       if (!resp.ok) return;
       const blob = await resp.blob();
@@ -179,6 +180,14 @@ export default function ChatPage() {
           </div>
         </div>
         <div className="flex items-center gap-2">
+          <button
+            onClick={() => setTtsProvider(ttsProvider === "openai" ? "mimo" : "openai")}
+            className="nxt-dark-btn rounded-full px-3 py-2 text-[10px] uppercase tracking-wider font-semibold hidden md:flex items-center gap-1.5"
+            title={`Провайдер TTS: ${ttsProvider === "openai" ? "OpenAI (раздельные голоса)" : "Xiaomi MiMo (единый голос)"}`}
+            data-testid="chat-tts-provider"
+          >
+            {ttsProvider === "openai" ? "OpenAI" : "MiMo"}
+          </button>
           <button
             onClick={() => setTtsEnabled(!ttsEnabled)}
             className="nxt-dark-btn w-9 h-9 rounded-full flex items-center justify-center"
