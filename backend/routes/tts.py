@@ -54,12 +54,24 @@ async def synthesize_openai(text: str, voice: str) -> bytes:
 
 # ---------- Xiaomi MiMo TTS ----------
 MIMO_API_URL = "https://api.xiaomimimo.com/v1/chat/completions"
+
+# Xiaomi MiMo-V2-TTS has a single base voice (mimo_default) — gender/personality
+# differentiation is achieved via <style>...</style> tags inserted at the BEGINNING
+# of the target text (per official Xiaomi MiMo docs). These tags also adjust pace,
+# emotion, and expression. Recommended for the "professor" persona:
+#   — male (Проф. Генри):  Calm — measured, deliberate, authoritative
+#   — female (Проф. Линда): Happy — warm, encouraging, expressive
 MIMO_VOICE_MAP = {
     "male":   "mimo_default",
-    "female": "mimo_default",  # MiMo пока не имеет отдельного женского голоса
+    "female": "mimo_default",
     "ru":     "mimo_default",
     "en":     "default_en",
     "zh":     "default_zh",
+}
+
+MIMO_PROFESSOR_STYLE = {
+    "male":   "<style>Calm</style>",   # Проф. Генри — сдержанный академический тон
+    "female": "<style>Happy</style>",  # Проф. Линда — тёплый поддерживающий тон
 }
 
 
@@ -68,12 +80,19 @@ async def synthesize_mimo(text: str, voice: str, language: str) -> bytes:
     if not key:
         raise HTTPException(503, "MIMO_API_KEY не настроен в backend/.env")
 
-    # Xiaomi MiMo TTS: специфика — текст идёт в assistant-роль, аудио выбирается через params
     voice_id = MIMO_VOICE_MAP.get(voice.lower(), "mimo_default")
 
+    # Prepend the persona style tag (if the caller hasn't already added one)
+    if "<style>" not in text:
+        style_prefix = MIMO_PROFESSOR_STYLE.get(voice.lower(), "")
+        styled_text = f"{style_prefix}{text}" if style_prefix else text
+    else:
+        styled_text = text
+
+    # Xiaomi MiMo TTS: текст идёт в assistant-роль, стиль регулируется через <style> тег в начале
     payload = {
         "model": "mimo-v2-tts",
-        "messages": [{"role": "assistant", "content": text}],
+        "messages": [{"role": "assistant", "content": styled_text}],
         "modalities": ["text", "audio"],
         "audio": {"voice": voice_id, "format": "mp3"},
     }
@@ -82,7 +101,7 @@ async def synthesize_mimo(text: str, voice: str, language: str) -> bytes:
         "Content-Type": "application/json",
     }
 
-    async with httpx.AsyncClient(timeout=30.0) as client:
+    async with httpx.AsyncClient(timeout=60.0) as client:
         resp = await client.post(MIMO_API_URL, json=payload, headers=headers)
         if resp.status_code != 200:
             logger.error(f"MiMo TTS error: status={resp.status_code} body={resp.text[:300]}")
@@ -168,10 +187,10 @@ async def get_voices():
             {
                 "id": "mimo",
                 "name": "Xiaomi MiMo-V2-TTS",
-                "description": "Единый голос MiMo (без гендерного различия)",
+                "description": "Единый базовый голос MiMo + авто-стили для м/ж преподавателя",
                 "voices": [
-                    {"id": "male", "name": "Проф. Генри (MiMo)", "voice_id": "mimo_default"},
-                    {"id": "female", "name": "Проф. Линда (MiMo)", "voice_id": "mimo_default"},
+                    {"id": "male", "name": "Проф. Генри (MiMo)", "voice_id": "mimo_default", "style_tag": "<style>Calm</style>", "note": "Сдержанный, академический темп"},
+                    {"id": "female", "name": "Проф. Линда (MiMo)", "voice_id": "mimo_default", "style_tag": "<style>Happy</style>", "note": "Тёплый, поддерживающий тон"},
                 ],
             },
         ],
