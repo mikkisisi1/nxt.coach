@@ -63,7 +63,7 @@ body {
     /* base radial tint */
     radial-gradient(ellipse 130% 100% at 50% 25%, #F7EAD3 0%, #E8D9C4 55%, #D4BFA3 100%);
   background-attachment: fixed;
-  overflow: hidden;
+  overflow-x: hidden;
 }
 
 /* Subtle vignette on screen edges */
