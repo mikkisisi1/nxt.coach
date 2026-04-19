@@ -1,0 +1,63 @@
+# NXT.COACH — PRD
+
+## Original Problem Statement
+Собрать AI-платформу NXT.COACH: два ИИ-ментора (Проф. Генри / Проф. Линда) по 10 школьным/вузовским предметам. Пользователь прислал готовый iPhone-mockup лендинг (React/CSS) и backend-файлы (server.py, chat.py, tts.py, stt.py, subject_prompts.py, config.py, database.py). Имена менторов — Генри и Линда. Оплата и регистрация — заглушки. Ключ OpenRouter пользователь пришлёт позже.
+
+## Architecture
+- **Backend**: FastAPI + MongoDB (motor). JWT (HS256) + bcrypt. Ключ LLM берётся из `OPENROUTER_API_KEY` (приоритет) или `EMERGENT_LLM_KEY` (fallback, Claude Sonnet 4.5 через `integrations.emergentagent.com/llm`). Все роуты под `/api`.
+- **Frontend**: React 19 + Tailwind + framer-motion. Шрифт Nunito. Тёмная радиальная подложка `#3a2810 → #080602` с золотым акцентом `#fac840 → #c87808`. React Router v7.
+- **Routes frontend**: `/` (лендинг), `/auth`, `/subjects`, `/voice`, `/chat`, `/pricing`.
+- **Routes backend**: `/api/auth/{register,login,me,prefs}`, `/api/subjects`, `/api/chat`, `/api/chat/history/:sid`, `/api/chat/sessions`, `/api/chat/notes`, `/api/tts`, `/api/tts/voices`, `/api/stt`, `/api/payments/{tariffs,activate}`.
+
+## User Personas
+- **Студент / школьник** — хочет готовиться к ЕГЭ / экзаменам / контрольным с помощью 24/7 ИИ-ментора.
+- **Родитель** — ищет доступную альтернативу репетитору.
+- **Самоучка** — изучает программирование, языки, экономику в своём темпе.
+
+## Core Requirements (Static)
+1. Два голоса ИИ-менторов: Проф. Генри (male) и Проф. Линда (female).
+2. 10 предметов: программирование, математика, физика, химия, биология, английский, история, литература, экономика, право/ОБЖ.
+3. Чат (текст + TTS ответа + голосовой ввод через STT) с памятью между занятиями и трекингом ДЗ.
+4. 12 бесплатных сообщений → платный тариф.
+5. JWT-авторизация (email+пароль).
+
+## Implemented (2026-01-19)
+- ✅ Лендинг 1:1 по дизайну пользователя (iPhone-mockup + фичи + менторы + CTA + футер).
+- ✅ `/auth` — логин/регистрация с переключателем.
+- ✅ `/subjects` — сетка 10 предметов с Lucide-иконками.
+- ✅ `/voice` — выбор между Проф. Генри и Проф. Линда (с фото).
+- ✅ `/chat` — полный интерфейс: текст, микрофон, озвучка ответа, счётчик бесплатных сообщений, 3 quick-prompts.
+- ✅ `/pricing` — 3 тарифа (Free / Month / Year) с STUB-активацией.
+- ✅ Бэкенд: auth (JWT+bcrypt), chat (Claude Sonnet 4.5 через Emergent LLM Key fallback), payments stub, tts/stt (503 пока нет OPENROUTER_API_KEY).
+- ✅ Админ-пользователь auto-seed: `admin@nxt.coach` / `NxtCoach2026!`.
+- ✅ Динамическая длина ответов (short/medium/long) + извлечение имени ученика + домашки из ответа.
+- ✅ Backend testing 22/22 — 100% pass.
+
+## Prioritized Backlog
+
+### P0 (ожидает ключей от пользователя)
+- **OPENROUTER_API_KEY** — чтобы заработали TTS (OpenAI TTS-1 через OpenRouter, voices onyx/nova) и STT (Whisper-1).
+
+### P1
+- Реальные платежи (Stripe / ЮKassa) вместо STUB.
+- Google OAuth через Emergent Auth (альтернатива email+паролю).
+- Загрузка изображений в чат (`/chat/image` — уже подготовлен в коде, но эндпоинт не смонтирован — требует vision-модели).
+
+### P2
+- Экспорт сессионных заметок и истории занятий в PDF.
+- Прогресс-трекинг по темам внутри предмета.
+- Напоминания о домашке (email / web push).
+- Мобильное приложение (PWA).
+
+## Environment Keys
+- `MONGO_URL` (protected) — mongodb://localhost:27017
+- `DB_NAME` (protected) — nxt_coach_db
+- `JWT_SECRET` — рандомный, сменить на проде
+- `ADMIN_EMAIL` / `ADMIN_PASSWORD` — начальный админ
+- `OPENROUTER_API_KEY` — пустой, пользователь добавит
+- `EMERGENT_LLM_KEY` — уже установлен (sk-emergent-…)
+
+## Known Limitations
+- TTS/STT работают только с ключом OpenRouter (fallback через Emergent Key для audio не сделан — можно добавить при запросе).
+- Payments — STUB. Тариф активируется без реальной оплаты.
+- Xiaomi MiMo-V2-TTS недоступен на OpenRouter (подтверждено web-search Jan 2026) — заменён на openai/tts-1 с голосами onyx (male) / nova (female).
