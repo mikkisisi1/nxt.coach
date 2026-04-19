@@ -1,20 +1,33 @@
 """
 NXT.COACH — STT route: /stt
-Распознавание речи ученика через OpenAI Whisper на OpenRouter.
-Fallback: Web Speech API на фронте (Chrome).
+Провайдер: OpenAI Whisper-1 через Emergent LLM Key (emergentintegrations).
 """
 import os
 import io
+import tempfile
 import logging
-import httpx
 from fastapi import APIRouter, HTTPException, UploadFile, File, Form
 from typing import Optional
+
+from emergentintegrations.llm.openai import OpenAISpeechToText
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
 
-OPENROUTER_API_KEY = os.environ.get("OPENROUTER_API_KEY", "").strip()
-OPENROUTER_STT_URL = "https://openrouter.ai/api/v1/audio/transcriptions"
+_stt_client: Optional[OpenAISpeechToText] = None
+
+
+def get_stt_client() -> OpenAISpeechToText:
+    global _stt_client
+    if _stt_client is None:
+        key = os.environ.get("EMERGENT_LLM_KEY", "").strip()
+        if not key:
+            raise HTTPException(503, "EMERGENT_LLM_KEY не настроен в backend/.env")
+        _stt_client = OpenAISpeechToText(api_key=key)
+    return _stt_client
+
+
+SUPPORTED_FORMATS = {"mp3", "mp4", "mpeg", "mpga", "m4a", "wav", "webm"}
 
 
 @router.post("/stt")
@@ -23,13 +36,6 @@ async def stt_endpoint(
     language: Optional[str] = Form("ru"),
     session_id: Optional[str] = Form(None),
 ):
-    """Принимает аудио-файл, возвращает транскрипцию."""
-    if not OPENROUTER_API_KEY:
-        raise HTTPException(
-            503,
-            "STT провайдер не настроен. Добавьте OPENROUTER_API_KEY в backend/.env",
-        )
-
     audio_bytes = await audio.read()
     if not audio_bytes:
         raise HTTPException(400, "Аудио-файл пустой.")
@@ -38,45 +44,46 @@ async def stt_endpoint(
         raise HTTPException(413, "Файл слишком большой (максимум 25 MB).")
 
     filename = audio.filename or "audio.webm"
-    content_type = audio.content_type or "audio/webm"
+    # Нормализуем расширение под поддерживаемые форматы
+    ext = filename.rsplit(".", 1)[-1].lower() if "." in filename else "webm"
+    if ext not in SUPPORTED_FORMATS:
+        ext = "webm"
 
-    headers = {
-        "Authorization": f"Bearer {OPENROUTER_API_KEY}",
-        "HTTP-Referer": "https://nxt.coach",
-        "X-OpenRouter-Title": "NXT.COACH",
-    }
+    client = get_stt_client()
 
+    # Whisper/emergentintegrations требует файлоподобный объект с атрибутом name
+    # Используем именованный временный файл для надёжности
+    tmp = tempfile.NamedTemporaryFile(suffix=f".{ext}", delete=False)
     try:
-        async with httpx.AsyncClient(timeout=30.0) as client:
-            response = await client.post(
-                OPENROUTER_STT_URL,
-                headers=headers,
-                files={"file": (filename, io.BytesIO(audio_bytes), content_type)},
-                data={
-                    "model": "openai/whisper-1",
-                    "language": language or "ru",
-                    "response_format": "json",
-                },
+        tmp.write(audio_bytes)
+        tmp.flush()
+        tmp.close()
+
+        with open(tmp.name, "rb") as f:
+            result = await client.transcribe(
+                file=f,
+                model="whisper-1",
+                response_format="json",
+                language=language or "ru",
             )
 
-            if response.status_code != 200:
-                logger.error(
-                    f"STT error: status={response.status_code} body={response.text[:300]}"
-                )
-                raise HTTPException(502, f"STT провайдер вернул ошибку: {response.status_code}")
+        if isinstance(result, dict):
+            text = (result.get("text") or "").strip()
+        elif hasattr(result, "text"):
+            text = (result.text or "").strip()
+        else:
+            text = str(result).strip()
 
-            data = response.json()
-            text = data.get("text", "").strip()
+        logger.info(f"STT | lang={language} | bytes={len(audio_bytes)} | result='{text[:60]}'")
+        return {"text": text, "language": language}
 
-            logger.info(f"STT | lang={language} | bytes={len(audio_bytes)} | result='{text[:60]}'")
-
-            return {"text": text, "language": language}
-
-    except httpx.TimeoutException:
-        logger.error("STT timeout")
-        raise HTTPException(504, "STT провайдер не ответил (timeout).")
     except HTTPException:
         raise
     except Exception as e:
         logger.error(f"STT unexpected error: {e}")
         raise HTTPException(500, f"STT error: {str(e)}")
+    finally:
+        try:
+            os.unlink(tmp.name)
+        except Exception:
+            pass

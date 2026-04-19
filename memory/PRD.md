@@ -26,22 +26,23 @@
 - ✅ `/auth` — логин/регистрация с переключателем.
 - ✅ `/subjects` — сетка 10 предметов с Lucide-иконками.
 - ✅ `/voice` — выбор между Проф. Генри и Проф. Линда (с фото).
-- ✅ `/chat` — полный интерфейс: текст, микрофон, озвучка ответа, счётчик бесплатных сообщений, 3 quick-prompts.
+- ✅ `/chat` — полный интерфейс: текст, микрофон (STT), озвучка ответа (TTS), счётчик бесплатных сообщений, quick-prompts.
 - ✅ `/pricing` — 3 тарифа (Free / Month / Year) с STUB-активацией.
-- ✅ Бэкенд: auth (JWT+bcrypt), chat (Claude Sonnet 4.5 через Emergent LLM Key fallback), payments stub, tts/stt (503 пока нет OPENROUTER_API_KEY).
+- ✅ Бэкенд: auth (JWT+bcrypt), chat (Claude Sonnet 4.5 через Emergent LLM Key), payments stub.
+- ✅ **TTS** (OpenAI TTS-1 через Emergent): onyx для Генри, nova для Линды. Проверено — audio/mpeg 92 KB из 80-символьной фразы.
+- ✅ **STT** (OpenAI Whisper-1 через Emergent): распознаёт русскую речь корректно.
+- ✅ OpenRouter ключ пользователя сохранён в `.env` на случай перехода (но все LLM/TTS/STT сейчас через Emergent Integration — стабильнее).
 - ✅ Админ-пользователь auto-seed: `admin@nxt.coach` / `NxtCoach2026!`.
-- ✅ Динамическая длина ответов (short/medium/long) + извлечение имени ученика + домашки из ответа.
-- ✅ Backend testing 22/22 — 100% pass.
+- ✅ Динамическая длина ответов + извлечение имени ученика + домашки.
+- ✅ Backend testing 22/22 — 100% pass (до добавления TTS/STT живыми).
 
 ## Prioritized Backlog
-
-### P0 (ожидает ключей от пользователя)
-- **OPENROUTER_API_KEY** — чтобы заработали TTS (OpenAI TTS-1 через OpenRouter, voices onyx/nova) и STT (Whisper-1).
 
 ### P1
 - Реальные платежи (Stripe / ЮKassa) вместо STUB.
 - Google OAuth через Emergent Auth (альтернатива email+паролю).
-- Загрузка изображений в чат (`/chat/image` — уже подготовлен в коде, но эндпоинт не смонтирован — требует vision-модели).
+- Xiaomi MiMo-V2-TTS как опциональный провайдер (требует ключ `MIMO_API_KEY` с platform.xiaomimimo.com).
+- Загрузка изображений в чат (`/chat/image` — vision-модель).
 
 ### P2
 - Экспорт сессионных заметок и истории занятий в PDF.

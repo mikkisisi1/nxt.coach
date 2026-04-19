@@ -1,24 +1,39 @@
 """
 NXT.COACH — TTS route: /tts
-Primary: Xiaomi MiMo-V2-TTS через OpenRouter (если ключ есть).
-Fallback: OpenAI TTS через OpenRouter/Emergent.
-voice="male"  → голос Генри
-voice="female" → голос Линда
+Провайдер: OpenAI TTS-1 через Emergent LLM Key (emergentintegrations).
+voice="male"  → Проф. Генри (голос "onyx", глубокий)
+voice="female" → Проф. Линда (голос "nova", энергичный)
 """
 import os
 import io
 import logging
-import httpx
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from typing import Optional
 
+from emergentintegrations.llm.openai import OpenAITextToSpeech
+
 logger = logging.getLogger(__name__)
 router = APIRouter()
 
-OPENROUTER_API_KEY = os.environ.get("OPENROUTER_API_KEY", "").strip()
-OPENROUTER_TTS_URL = "https://openrouter.ai/api/v1/audio/speech"
+_tts_client: Optional[OpenAITextToSpeech] = None
+
+
+def get_tts_client() -> OpenAITextToSpeech:
+    global _tts_client
+    if _tts_client is None:
+        key = os.environ.get("EMERGENT_LLM_KEY", "").strip()
+        if not key:
+            raise HTTPException(503, "EMERGENT_LLM_KEY не настроен в backend/.env")
+        _tts_client = OpenAITextToSpeech(api_key=key)
+    return _tts_client
+
+
+VOICE_MAP = {
+    "male":   "onyx",     # Проф. Генри
+    "female": "nova",     # Проф. Линда
+}
 
 
 class TTSRequest(BaseModel):
@@ -30,69 +45,38 @@ class TTSRequest(BaseModel):
 
 @router.post("/tts")
 async def tts_endpoint(req: TTSRequest):
-    """
-    Генерирует аудио.
-    Возвращает audio/mpeg поток.
-    """
-    if not OPENROUTER_API_KEY:
-        raise HTTPException(
-            503,
-            "TTS провайдер не настроен. Добавьте OPENROUTER_API_KEY в backend/.env",
-        )
-
     text = (req.text or "").strip()
     if not text:
         raise HTTPException(400, "Текст не может быть пустым.")
 
-    text = text[:1000]
-    # Используем OpenAI TTS через OpenRouter (MiMo-V2-TTS не доступен на OpenRouter по состоянию 2026)
-    # male -> onyx, female -> nova
-    voice_id = "onyx" if (req.voice or "male").lower() == "male" else "nova"
+    # OpenAI TTS лимит — 4096 chars
+    text = text[:4000]
 
-    payload = {
-        "model": "openai/tts-1",
-        "input": text,
-        "voice": voice_id,
-    }
-
-    headers = {
-        "Authorization": f"Bearer {OPENROUTER_API_KEY}",
-        "Content-Type": "application/json",
-        "HTTP-Referer": "https://nxt.coach",
-        "X-OpenRouter-Title": "NXT.COACH",
-    }
+    voice_id = VOICE_MAP.get((req.voice or "male").lower(), VOICE_MAP["male"])
+    client = get_tts_client()
 
     try:
-        async with httpx.AsyncClient(timeout=30.0) as client:
-            response = await client.post(
-                OPENROUTER_TTS_URL,
-                json=payload,
-                headers=headers,
-            )
-            if response.status_code != 200:
-                logger.error(
-                    f"TTS error: status={response.status_code} body={response.text[:300]}"
-                )
-                raise HTTPException(502, f"TTS провайдер вернул ошибку: {response.status_code}")
+        audio_bytes = await client.generate_speech(
+            text=text,
+            model="tts-1",
+            voice=voice_id,
+            response_format="mp3",
+        )
 
-            audio_bytes = response.content
-            if not audio_bytes:
-                raise HTTPException(502, "TTS провайдер вернул пустой ответ.")
+        if not audio_bytes:
+            raise HTTPException(502, "TTS провайдер вернул пустой ответ.")
 
-            logger.info(
-                f"TTS | voice={voice_id} | lang={req.language} | "
-                f"chars={len(text)} | bytes={len(audio_bytes)}"
-            )
+        logger.info(
+            f"TTS | voice={voice_id} | lang={req.language} | "
+            f"chars={len(text)} | bytes={len(audio_bytes)}"
+        )
 
-            return StreamingResponse(
-                io.BytesIO(audio_bytes),
-                media_type="audio/mpeg",
-                headers={"Content-Length": str(len(audio_bytes))},
-            )
+        return StreamingResponse(
+            io.BytesIO(audio_bytes),
+            media_type="audio/mpeg",
+            headers={"Content-Length": str(len(audio_bytes))},
+        )
 
-    except httpx.TimeoutException:
-        logger.error("TTS timeout")
-        raise HTTPException(504, "TTS провайдер не ответил (timeout).")
     except HTTPException:
         raise
     except Exception as e:
@@ -102,10 +86,9 @@ async def tts_endpoint(req: TTSRequest):
 
 @router.get("/tts/voices")
 async def get_voices():
-    """Список доступных голосов."""
     return {
         "voices": [
-            {"id": "male",   "name": "Проф. Генри", "provider": "openai/tts-1"},
-            {"id": "female", "name": "Проф. Линда", "provider": "openai/tts-1"},
+            {"id": "male",   "name": "Проф. Генри", "provider": "openai/tts-1", "voice_id": "onyx"},
+            {"id": "female", "name": "Проф. Линда", "provider": "openai/tts-1", "voice_id": "nova"},
         ]
     }
