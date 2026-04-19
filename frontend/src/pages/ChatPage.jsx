@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate, Link, useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { api, API } from "@/lib/api";
 import henryPhoto from "@/assets/henry.jpg";
 import lindaPhoto from "@/assets/linda.jpg";
-import { ArrowLeft, Send, Mic, BookOpen } from "lucide-react";
+import { Menu, NotebookPen, Mic, Send, X, ArrowLeft } from "lucide-react";
 
 function genSessionId() {
   return `s_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
@@ -32,7 +32,9 @@ export default function ChatPage() {
   const [recording, setRecording] = useState(false);
   const [error, setError] = useState("");
 
-  // TTS всегда вкл + провайдер OpenAI (чёткие раздельные голоса)
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [notesOpen, setNotesOpen] = useState(false);
+
   const ttsEnabled = true;
   const ttsProvider = "openai";
 
@@ -41,20 +43,18 @@ export default function ChatPage() {
   const audioChunksRef = useRef([]);
   const currentAudioRef = useRef(null);
 
-  // Subject / voice из URL или localStorage
-  const subject =
-    params.get("subject") || localStorage.getItem("nxt_subject") || null;
-  const voice =
-    params.get("voice") || localStorage.getItem("nxt_voice") || "male";
-  const mentorName = voice === "female" ? "Проф. Линда" : "Проф. Генри";
+  const subject = params.get("subject") || localStorage.getItem("nxt_subject") || null;
+  const voice = params.get("voice") || localStorage.getItem("nxt_voice") || "male";
+  const mentorName = voice === "female" ? "Линда" : "Генри";
+  const mentorFullName = voice === "female" ? "Проф. Линда" : "Проф. Генри";
   const mentorPhoto = voice === "female" ? lindaPhoto : henryPhoto;
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
+  }, [messages, sending]);
 
   useEffect(() => {
-    if (!subject) navigate("/subjects");
+    if (!subject) navigate("/");
   }, [subject, navigate]);
 
   const playTTS = async (text) => {
@@ -99,8 +99,7 @@ export default function ChatPage() {
         voice,
         language: "ru",
       });
-      const aiMsg = { role: "assistant", content: data.message, ts: new Date().toISOString() };
-      setMessages((m) => [...m, aiMsg]);
+      setMessages((m) => [...m, { role: "assistant", content: data.message, ts: new Date().toISOString() }]);
       playTTS(data.message);
     } catch (e) {
       const detail = e?.response?.data?.detail || "Ошибка отправки. Попробуй ещё раз.";
@@ -152,188 +151,348 @@ export default function ChatPage() {
     setRecording(false);
   };
 
+  // Notes = only assistant messages concatenated
+  const notesText = messages
+    .filter((m) => m.role === "assistant")
+    .map((m, i) => `${i + 1}. ${m.content}`)
+    .join("\n\n");
+
   return (
-    <div className="min-h-screen flex flex-col">
-      <nav
-        className="px-4 md:px-10 py-4 flex items-center justify-between border-b"
+    <div className="chat-shell nxt-grain" style={{ position: "relative" }}>
+      {/* ─── HEADER ─── */}
+      <header
         style={{
-          borderColor: "rgba(232,160,32,.12)",
-          background: "rgba(10,8,4,.7)",
-          backdropFilter: "blur(18px)",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          padding: "14px clamp(16px, 3vw, 32px)",
+          background: "rgba(251,248,243,0.82)",
+          backdropFilter: "blur(14px)",
+          borderBottom: "1px solid rgba(120,100,70,0.14)",
+          zIndex: 5,
+          position: "relative",
         }}
       >
-        <div className="flex items-center gap-3">
-          <Link
-            to="/subjects"
-            className="nxt-dark-btn w-9 h-9 rounded-full flex items-center justify-center"
-            data-testid="chat-back-btn"
+        {/* LEFT: burger + avatar + name */}
+        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          <button
+            onClick={() => setMenuOpen(true)}
+            className="nxt-icon-pill"
+            aria-label="Меню"
+            data-testid="chat-menu-btn"
           >
-            <ArrowLeft size={16} />
-          </Link>
-          <img
-            src={mentorPhoto}
-            alt={mentorName}
-            className="w-10 h-10 rounded-full object-cover"
-            style={{ objectPosition: "center 10%", border: "1px solid rgba(232,160,32,.3)" }}
-          />
-          <div>
-            <div className="text-sm font-semibold flex items-center gap-2">
-              {mentorName}
-              <span
-                className="live-dot live-dot-anim"
-                style={{ width: 6, height: 6, borderRadius: "50%", background: "#22c55e", boxShadow: "0 0 6px #22c55e" }}
-              />
-            </div>
-            <div className="text-[11px] text-white/50 flex items-center gap-1">
-              <BookOpen size={10} /> {SUBJECTS_MAP[subject] || "—"}
-            </div>
-          </div>
-        </div>
-        <span className="text-[10px] uppercase tracking-widest text-white/30 font-semibold">ТЕСТОВЫЙ РЕЖИМ</span>
-      </nav>
-
-      {/* MESSAGES */}
-      <div className="flex-1 overflow-y-auto px-4 md:px-10 py-6">
-        <div className="max-w-3xl mx-auto flex flex-col gap-4">
-          {messages.length === 0 && (
-            <div className="text-center py-14" data-testid="chat-empty-state">
+            <Menu size={18} color="#111" strokeWidth={2.2} />
+          </button>
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <div style={{ position: "relative" }}>
               <img
                 src={mentorPhoto}
-                alt={mentorName}
-                className="w-24 h-24 rounded-full mx-auto mb-4 object-cover"
+                alt={mentorFullName}
+                data-testid="chat-avatar"
                 style={{
-                  objectPosition: "center 10%",
-                  border: "2px solid rgba(232,160,32,.3)",
-                  boxShadow: "0 0 40px rgba(232,160,32,.2)",
+                  width: 44, height: 44, borderRadius: "50%",
+                  objectFit: "cover", objectPosition: "center 10%",
+                  border: "2px solid #FBF8F3",
+                  boxShadow: "0 6px 18px rgba(90,60,30,0.22), 0 0 0 1px rgba(120,100,70,0.2)",
                 }}
               />
-              <h2 className="text-2xl font-bold mb-2">Привет! Я {mentorName.replace("Проф. ", "")}</h2>
-              <p className="text-white/55 text-sm max-w-md mx-auto">
-                Предмет: <span className="nxt-amber">{SUBJECTS_MAP[subject]}</span>
-                <br />
-                Напиши или скажи, с чего начнём — темы, задачи, вопросы.
-              </p>
-              <div className="mt-6 flex flex-wrap gap-2 justify-center max-w-lg mx-auto">
-                {["Объясни основы", "Проверь моё решение", "Дай задачу на отработку"].map((q) => (
-                  <button
-                    key={q}
-                    onClick={() => send(q)}
-                    className="nxt-dark-btn rounded-full px-4 py-2 text-xs"
-                    data-testid={`quick-prompt-${q.slice(0, 10)}`}
-                  >
-                    {q}
-                  </button>
-                ))}
+              <span style={{
+                position: "absolute", bottom: 0, right: 0,
+                width: 11, height: 11, borderRadius: "50%",
+                background: "#22c55e", boxShadow: "0 0 6px #22c55e",
+                border: "2px solid #FBF8F3",
+              }} />
+            </div>
+            <div>
+              <div style={{ fontWeight: 700, fontSize: 15, color: "#111", lineHeight: 1.1 }} data-testid="chat-mentor-name">
+                {mentorFullName}
+              </div>
+              <div className="nxt-label-sm" style={{ fontSize: 11 }}>
+                {SUBJECTS_MAP[subject] || "—"}
               </div>
             </div>
-          )}
-
-          {messages.map((m, i) => (
-            <div key={i} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
-              <div
-                className={`max-w-[85%] md:max-w-[70%] px-4 py-3 rounded-2xl text-sm leading-relaxed whitespace-pre-wrap ${
-                  m.role === "user"
-                    ? "text-[#120800] font-medium"
-                    : m.role === "system"
-                    ? "text-red-200 bg-red-950/40 border border-red-900/50"
-                    : "text-white/90"
-                }`}
-                style={
-                  m.role === "user"
-                    ? {
-                        background: "linear-gradient(180deg, #fac840 0%, #e09010 100%)",
-                        borderBottomRightRadius: 6,
-                        boxShadow: "0 8px 22px rgba(200,120,0,.3)",
-                      }
-                    : m.role === "assistant"
-                    ? {
-                        background: "linear-gradient(160deg, rgba(28,22,10,.9), rgba(14,11,5,.95))",
-                        border: "1px solid rgba(232,160,32,.12)",
-                        borderBottomLeftRadius: 6,
-                        boxShadow: "0 6px 18px rgba(0,0,0,.4)",
-                      }
-                    : {}
-                }
-                data-testid={`chat-message-${m.role}`}
-              >
-                {m.content}
-              </div>
-            </div>
-          ))}
-
-          {sending && (
-            <div className="flex justify-start">
-              <div
-                className="px-4 py-3 rounded-2xl"
-                style={{
-                  background: "linear-gradient(160deg, rgba(28,22,10,.9), rgba(14,11,5,.95))",
-                  border: "1px solid rgba(232,160,32,.12)",
-                  borderBottomLeftRadius: 6,
-                }}
-              >
-                <span className="typing-dot" />
-                <span className="typing-dot" />
-                <span className="typing-dot" />
-              </div>
-            </div>
-          )}
-          <div ref={messagesEndRef} />
-        </div>
-      </div>
-
-      {/* INPUT */}
-      <div
-        className="border-t px-4 md:px-10 py-4"
-        style={{
-          borderColor: "rgba(232,160,32,.12)",
-          background: "rgba(10,8,4,.8)",
-          backdropFilter: "blur(16px)",
-        }}
-      >
-        <div className="max-w-3xl mx-auto">
-          {error && (
-            <div className="text-xs text-red-300 mb-2" data-testid="chat-error">
-              {error}
-            </div>
-          )}
-          <div className="flex items-center gap-2">
-            <button
-              onClick={recording ? stopRecording : startRecording}
-              disabled={sending}
-              className={`w-12 h-12 rounded-full flex items-center justify-center transition-all flex-shrink-0 ${recording ? "nxt-gold-btn" : "nxt-dark-btn"}`}
-              title={recording ? "Остановить запись" : "Голосовой ввод"}
-              data-testid="chat-mic-btn"
-              style={recording ? { animation: "livePulse 1.2s ease-in-out infinite" } : {}}
-            >
-              <Mic size={18} />
-            </button>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                send();
-              }}
-              className="flex-1 flex items-center gap-2"
-            >
-              <input
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                placeholder={recording ? "Говори…" : "Напиши вопрос или задачу…"}
-                disabled={sending || recording}
-                className="nxt-input flex-1"
-                data-testid="chat-input"
-              />
-              <button
-                type="submit"
-                disabled={sending || !input.trim()}
-                className="nxt-gold-btn w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0"
-                data-testid="chat-send-btn"
-              >
-                <Send size={16} />
-              </button>
-            </form>
           </div>
         </div>
+
+        {/* RIGHT: notebook */}
+        <button
+          onClick={() => setNotesOpen(true)}
+          className="nxt-icon-pill"
+          aria-label="Записи"
+          data-testid="chat-notes-btn"
+          style={{ position: "relative" }}
+        >
+          <NotebookPen size={18} color="#111" strokeWidth={2.2} />
+          {messages.filter((m) => m.role === "assistant").length > 0 && (
+            <span style={{
+              position: "absolute", top: -4, right: -4,
+              background: "#6B5FFF", color: "#fff",
+              borderRadius: 999, fontSize: 9, fontWeight: 700,
+              padding: "2px 6px", minWidth: 18, textAlign: "center",
+              boxShadow: "0 2px 6px rgba(107,95,255,0.4)",
+            }}>
+              {messages.filter((m) => m.role === "assistant").length}
+            </span>
+          )}
+        </button>
+      </header>
+
+      {/* ─── MESSAGES ─── */}
+      <main
+        className="nxt-scroll"
+        style={{
+          overflowY: "auto",
+          padding: "20px clamp(16px, 3vw, 32px)",
+          display: "flex", flexDirection: "column", gap: 12,
+          position: "relative",
+        }}
+      >
+        {messages.length === 0 && (
+          <div style={{ textAlign: "center", margin: "auto", maxWidth: 480 }} data-testid="chat-empty">
+            <img
+              src={mentorPhoto}
+              alt={mentorFullName}
+              style={{
+                width: 104, height: 104, borderRadius: "50%",
+                objectFit: "cover", objectPosition: "center 10%",
+                boxShadow: "0 12px 40px rgba(90,60,30,0.22)",
+                border: "3px solid #FBF8F3",
+                margin: "0 auto 16px",
+              }}
+            />
+            <div className="nxt-display" style={{ fontSize: 28, color: "#111" }}>
+              Привет! Я {mentorName}.
+            </div>
+            <p className="nxt-label-sm" style={{ marginTop: 6, fontSize: 14 }}>
+              Сегодня у нас <span style={{ color: "#6B5FFF", fontWeight: 600 }}>{SUBJECTS_MAP[subject]}</span>.<br/>
+              Напиши или скажи голосом — с чего начнём?
+            </p>
+            <div style={{ marginTop: 18, display: "flex", flexWrap: "wrap", gap: 8, justifyContent: "center" }}>
+              {["Объясни основы", "Проверь моё решение", "Дай задачу"].map((q) => (
+                <button
+                  key={q}
+                  onClick={() => send(q)}
+                  data-testid={`quick-${q.slice(0, 6)}`}
+                  style={{
+                    padding: "8px 16px", borderRadius: 999,
+                    background: "#FBF8F3", border: "1px solid rgba(120,100,70,0.18)",
+                    fontSize: 13, color: "#111", cursor: "pointer",
+                    boxShadow: "var(--sh-soft)",
+                  }}
+                >
+                  {q}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {messages.map((m, i) => (
+          <div
+            key={i}
+            style={{
+              display: "flex",
+              justifyContent: m.role === "user" ? "flex-end" : "flex-start",
+              alignItems: "flex-end",
+              gap: 8,
+            }}
+          >
+            {m.role === "assistant" && (
+              <img
+                src={mentorPhoto}
+                alt=""
+                style={{
+                  width: 28, height: 28, borderRadius: "50%",
+                  objectFit: "cover", objectPosition: "center 10%",
+                  border: "2px solid #FBF8F3",
+                  flexShrink: 0,
+                }}
+              />
+            )}
+            <div
+              className={
+                m.role === "user" ? "chat-bubble-user" :
+                m.role === "system" ? "chat-bubble-sys" :
+                "chat-bubble-ai"
+              }
+              data-testid={`chat-msg-${m.role}`}
+            >
+              {m.content}
+            </div>
+          </div>
+        ))}
+
+        {sending && (
+          <div style={{ display: "flex", justifyContent: "flex-start", alignItems: "flex-end", gap: 8 }}>
+            <img
+              src={mentorPhoto}
+              alt=""
+              style={{ width: 28, height: 28, borderRadius: "50%", objectFit: "cover", objectPosition: "center 10%", border: "2px solid #FBF8F3", flexShrink: 0 }}
+            />
+            <div className="chat-bubble-ai">
+              <div className="chat-typing"><span/><span/><span/></div>
+            </div>
+          </div>
+        )}
+        <div ref={messagesEndRef} />
+      </main>
+
+      {/* ─── INPUT BAR ─── */}
+      <div className="chat-input-bar">
+        {error && (
+          <div className="nxt-label-sm" style={{ color: "#7a1f1f", marginBottom: 6, textAlign: "center", fontSize: 12 }} data-testid="chat-error">
+            {error}
+          </div>
+        )}
+        <form
+          onSubmit={(e) => { e.preventDefault(); send(); }}
+          style={{
+            display: "flex", alignItems: "center", gap: 10,
+            maxWidth: 920, margin: "0 auto",
+          }}
+        >
+          <button
+            type="button"
+            onClick={recording ? stopRecording : startRecording}
+            disabled={sending}
+            className={`chat-mic-btn ${recording ? "recording" : ""}`}
+            aria-label={recording ? "Остановить запись" : "Голосовой ввод"}
+            data-testid="chat-mic-btn"
+          >
+            <Mic size={20} />
+          </button>
+          <input
+            type="text"
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            placeholder={recording ? "Говори…" : "Напиши или нажми микрофон…"}
+            disabled={sending || recording}
+            className="chat-input"
+            data-testid="chat-input"
+          />
+          <button
+            type="submit"
+            disabled={sending || !input.trim()}
+            className="chat-send-btn"
+            aria-label="Отправить"
+            data-testid="chat-send-btn"
+          >
+            <Send size={18} />
+          </button>
+        </form>
       </div>
+
+      {/* ─── BURGER MENU MODAL ─── */}
+      {menuOpen && (
+        <div className="nxt-overlay" onClick={() => setMenuOpen(false)} data-testid="menu-modal">
+          <div className="nxt-modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 420 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
+              <div className="nxt-display" style={{ fontSize: 26 }}>Меню</div>
+              <button onClick={() => setMenuOpen(false)} className="nxt-icon-pill" aria-label="Закрыть">
+                <X size={16} />
+              </button>
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              <MenuRow
+                icon={<ArrowLeft size={18} />}
+                label="Сменить преподавателя или предмет"
+                onClick={() => { setMenuOpen(false); navigate("/"); }}
+                testId="menu-change-btn"
+              />
+              <MenuRow
+                icon={<NotebookPen size={18} />}
+                label={`Записи занятия (${messages.filter((m) => m.role === "assistant").length})`}
+                onClick={() => { setMenuOpen(false); setNotesOpen(true); }}
+                testId="menu-notes-btn"
+              />
+              <MenuRow
+                icon={<X size={18} />}
+                label="Очистить диалог"
+                onClick={() => { setMessages([]); setMenuOpen(false); }}
+                testId="menu-clear-btn"
+                danger
+              />
+            </div>
+            <div className="nxt-label-sm" style={{ marginTop: 18, fontSize: 11, letterSpacing: ".15em", textTransform: "uppercase", textAlign: "center" }}>
+              Тестовый режим
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ─── NOTES MODAL ─── */}
+      {notesOpen && (
+        <div className="nxt-overlay" onClick={() => setNotesOpen(false)} data-testid="notes-modal">
+          <div className="nxt-modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 680 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 16 }}>
+              <div>
+                <div className="nxt-label-sm" style={{ letterSpacing: ".18em", textTransform: "uppercase", fontSize: 10, fontWeight: 700 }}>ЗАПИСИ {mentorName.toUpperCase()}</div>
+                <div className="nxt-display" style={{ fontSize: 26, color: "#111", marginTop: 2 }}>
+                  Записи занятия
+                </div>
+              </div>
+              <button onClick={() => setNotesOpen(false)} className="nxt-icon-pill" aria-label="Закрыть">
+                <X size={16} />
+              </button>
+            </div>
+            <div
+              className="nxt-scroll"
+              style={{
+                maxHeight: "55vh", overflowY: "auto",
+                background: "#fff",
+                padding: 18,
+                borderRadius: 14,
+                border: "1px solid rgba(120,100,70,0.14)",
+                fontSize: 13,
+                lineHeight: 1.6,
+                color: "#111",
+                whiteSpace: "pre-wrap",
+              }}
+              data-testid="notes-content"
+            >
+              {notesText || <span style={{ color: "#7A7266" }}>Пока пусто. Начни занятие — здесь появятся все ответы профессора в виде конспекта.</span>}
+            </div>
+            {notesText && (
+              <div style={{ marginTop: 14, display: "flex", justifyContent: "flex-end" }}>
+                <button
+                  onClick={() => { navigator.clipboard?.writeText(notesText); }}
+                  className="nxt-topbar-pill"
+                  data-testid="notes-copy-btn"
+                >
+                  Скопировать конспект
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
+  );
+}
+
+function MenuRow({ icon, label, onClick, testId, danger }) {
+  return (
+    <button
+      onClick={onClick}
+      data-testid={testId}
+      style={{
+        display: "flex", alignItems: "center", gap: 12,
+        padding: "14px 16px",
+        background: "#fff",
+        border: "1px solid rgba(120,100,70,0.14)",
+        borderRadius: 14,
+        cursor: "pointer",
+        fontFamily: "Inter, sans-serif",
+        fontSize: 14, fontWeight: 500,
+        color: danger ? "#7a1f1f" : "#111",
+        textAlign: "left",
+        transition: "transform .15s, box-shadow .2s",
+      }}
+      onMouseDown={(e) => e.currentTarget.style.transform = "scale(0.98)"}
+      onMouseUp={(e) => e.currentTarget.style.transform = ""}
+    >
+      <span style={{ color: danger ? "#7a1f1f" : "#111", display: "flex" }}>{icon}</span>
+      {label}
+    </button>
   );
 }
