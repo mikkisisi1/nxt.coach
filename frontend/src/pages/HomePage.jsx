@@ -97,9 +97,9 @@ export default function HomePage() {
         style={{
           height: "100vh",
           display: "flex", flexDirection: "column", justifyContent: "center",
-          padding: "72px clamp(16px, 3vw, 48px) 24px",
+          padding: "80px clamp(24px, 4vw, 56px) 32px",
           position: "relative", zIndex: 2,
-          gap: "clamp(14px, 2.2vh, 24px)",
+          gap: "clamp(22px, 3vh, 38px)",
         }}
       >
         {/* Hero title (compact) */}
@@ -127,7 +127,7 @@ export default function HomePage() {
           style={{
             display: "grid",
             gridTemplateColumns: "1fr 1fr",
-            gap: "clamp(12px, 1.6vw, 20px)",
+            gap: "clamp(20px, 2.4vw, 32px)",
             width: "min(100%, 1240px)",
             margin: "0 auto",
             flexShrink: 0,
@@ -147,9 +147,9 @@ export default function HomePage() {
                   textAlign: "left",
                   borderColor: active ? "#6B5FFF" : undefined,
                   boxShadow: active
-                    ? "0 0 0 2px #6B5FFF, 0 18px 50px rgba(90,60,30,0.2), 0 0 40px rgba(107,95,255,0.4)"
+                    ? "0 4px 10px rgba(40,20,120,.25), 0 18px 44px rgba(90,70,230,.38), 0 38px 80px rgba(90,70,230,.28), 0 0 32px 10px rgba(138,123,255,.65), 0 0 80px 24px rgba(138,123,255,.35), inset 1.5px 1.5px 0 rgba(220,215,255,.55)"
                     : undefined,
-                  height: "clamp(170px, 28vh, 240px)",
+                  height: "clamp(190px, 30vh, 260px)",
                   display: "flex",
                   flexDirection: "row",
                 }}
@@ -161,26 +161,26 @@ export default function HomePage() {
                     style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "center 10%" }}
                   />
                   {active && (
-                    <div className="nxt-check" style={{ top: 10, right: 10 }}>
+                    <div className="nxt-check" style={{ top: 12, right: 12 }}>
                       <Check size={14} strokeWidth={3} />
                     </div>
                   )}
                 </div>
-                <div style={{ flex: 1, padding: "clamp(12px, 1.8vw, 22px)", display: "flex", flexDirection: "column", justifyContent: "center" }}>
+                <div style={{ flex: 1, padding: "clamp(14px, 2vw, 26px)", display: "flex", flexDirection: "column", justifyContent: "center" }}>
                   <div
                     style={{
                       fontSize: 10, letterSpacing: ".18em", textTransform: "uppercase",
-                      fontWeight: 700, color: active ? "#6B5FFF" : "#7A7266", marginBottom: 4,
+                      fontWeight: 700, color: active ? "#6B5FFF" : "#7A7266", marginBottom: 6,
                     }}
                   >
                     {active ? "✓ ВЫБРАН" : "ИИ-МЕНТОР"}
                   </div>
-                  <div className="nxt-display" style={{ fontSize: "clamp(20px, 2.4vw, 30px)", color: "#111", lineHeight: 1.05 }}>
+                  <div className="nxt-display" style={{ fontSize: "clamp(22px, 2.6vw, 34px)", color: "#111", lineHeight: 1.05 }}>
                     {m.name}
                   </div>
-                  <div className="nxt-label-sm" style={{ marginTop: 6, fontSize: 12 }}>{m.subtitle}</div>
-                  <div style={{ marginTop: 10, display: "flex", alignItems: "center", gap: 6 }}>
-                    <span style={{ width: 6, height: 6, borderRadius: "50%", background: "#22c55e", boxShadow: "0 0 6px #22c55e" }} />
+                  <div className="nxt-label-sm" style={{ marginTop: 8, fontSize: 12 }}>{m.subtitle}</div>
+                  <div style={{ marginTop: 12, display: "flex", alignItems: "center", gap: 6 }}>
+                    <span style={{ width: 6, height: 6, borderRadius: "50%", background: "#22c55e", boxShadow: "0 0 8px #22c55e" }} />
                     <span style={{ fontSize: 10, letterSpacing: ".15em", textTransform: "uppercase", fontWeight: 600, color: "#7A7266" }}>
                       Онлайн
                     </span>
@@ -196,7 +196,7 @@ export default function HomePage() {
           style={{
             display: "grid",
             gridTemplateColumns: "repeat(5, minmax(0, 1fr))",
-            gap: "clamp(8px, 1.2vw, 14px)",
+            gap: "clamp(14px, 1.8vw, 22px)",
             width: "min(100%, 1240px)",
             margin: "0 auto",
           }}
@@ -224,9 +224,8 @@ export default function HomePage() {
                 data-testid={`subject-card-${s.id}`}
                 className={`nxt-card nxt-card--${activeVariant}`}
                 style={{
-                  aspectRatio: "1.1 / 1",
+                  aspectRatio: "1.05 / 1",
                   minHeight: 0,
-                  padding: "clamp(10px, 1.1vw, 16px)",
                 }}
               >
                 {active && (
@@ -234,9 +233,9 @@ export default function HomePage() {
                     <Check size={13} strokeWidth={3} />
                   </div>
                 )}
-                <Icon size={20} color={iconColor} strokeWidth={2} />
+                <Icon size={24} color={iconColor} strokeWidth={2} />
                 <div>
-                  <div className="nxt-label" style={{ fontWeight: 600, fontSize: "clamp(12px, 1vw, 14px)" }}>
+                  <div className="nxt-label" style={{ fontWeight: 600, fontSize: "clamp(12px, 1.1vw, 15px)" }}>
                     {s.name}
                   </div>
                 </div>

@@ -54,12 +54,26 @@ html, body, #root {
 body {
   background: var(--bg-base);
   background-image:
-    /* sunlight spot top-right */
-    radial-gradient(ellipse 70% 55% at 85% 10%, rgba(255,240,210,0.85) 0%, rgba(255,240,210,0) 55%),
-    /* bottom-left warm fade */
-    radial-gradient(ellipse 90% 70% at 10% 95%, rgba(180,140,90,0.22) 0%, rgba(180,140,90,0) 60%),
-    linear-gradient(135deg, var(--bg-grad-from) 0%, var(--bg-base) 45%, var(--bg-grad-to) 100%);
+    /* main sunlight — top-left, as in reference */
+    radial-gradient(ellipse 80% 60% at 18% 8%, rgba(255,244,220,0.95) 0%, rgba(255,244,220,0) 55%),
+    /* secondary warm spot top-right */
+    radial-gradient(ellipse 55% 45% at 90% 12%, rgba(255,225,180,0.55) 0%, rgba(255,225,180,0) 60%),
+    /* bottom warm depth */
+    radial-gradient(ellipse 90% 55% at 50% 110%, rgba(180,135,85,0.28) 0%, rgba(180,135,85,0) 55%),
+    /* base radial tint */
+    radial-gradient(ellipse 130% 100% at 50% 25%, #F7EAD3 0%, #E8D9C4 55%, #D4BFA3 100%);
+  background-attachment: fixed;
   overflow: hidden;
+}
+
+/* Subtle vignette on screen edges */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: inset 0 0 260px 60px rgba(90, 55, 15, 0.12);
+  z-index: 0;
 }
 
 ::selection {
@@ -99,43 +113,57 @@ body {
 .nxt-card {
   position: relative;
   border-radius: var(--r-card);
-  padding: 18px 16px;
+  padding: 22px 20px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 10px;
+  gap: 12px;
   cursor: pointer;
-  transition: transform 200ms cubic-bezier(.2,.8,.2,1),
-              box-shadow 250ms ease,
+  transition: transform 250ms cubic-bezier(.2,.8,.2,1),
+              box-shadow 300ms ease,
               border-color 200ms ease;
-  overflow: hidden;
+  overflow: visible;
   border: 1px solid transparent;
   text-align: left;
   -webkit-tap-highlight-color: transparent;
 }
 
-.nxt-card:hover { transform: translateY(-3px) scale(1.015); }
-.nxt-card:active { transform: translateY(0) scale(0.99); }
+.nxt-card:hover { transform: translateY(-4px); }
+.nxt-card:active { transform: translateY(-1px); }
 .nxt-card:focus-visible {
   outline: 2px solid var(--accent-check);
   outline-offset: 3px;
 }
 
-/* Variant: Neutral (white frosted) */
+/* Variant: Neutral (white frosted) — multi-layer soft shadow with TOP-LEFT light */
 .nxt-card--neutral {
-  background: var(--card-neutral);
-  border-color: rgba(120,100,70,0.14);
-  box-shadow: var(--sh-soft);
+  background: linear-gradient(155deg, #FFFFFF 0%, #FBF8F3 45%, #F3EADA 100%);
+  border: 1px solid rgba(255,255,255,0.9);
+  box-shadow:
+    0 2px 4px rgba(120, 85, 40, 0.08),
+    0 10px 24px rgba(120, 85, 40, 0.10),
+    0 28px 56px rgba(120, 85, 40, 0.12),
+    inset 1px 1px 0 rgba(255,255,255,0.95),
+    inset -1px -1px 0 rgba(180,150,110,0.10);
 }
-.nxt-card--neutral:hover { box-shadow: 0 18px 50px rgba(90,60,30,0.14); }
+.nxt-card--neutral:hover {
+  box-shadow:
+    0 4px 8px rgba(120, 85, 40, 0.10),
+    0 16px 32px rgba(120, 85, 40, 0.14),
+    0 36px 70px rgba(120, 85, 40, 0.16),
+    inset 1px 1px 0 rgba(255,255,255,0.98);
+}
 
 /* Pill — short horizontal */
 .nxt-pill {
   border-radius: var(--r-pill);
   padding: 14px 22px;
   background: var(--card-neutral);
-  border: 1px solid rgba(120,100,70,0.14);
-  box-shadow: var(--sh-soft);
+  border: 1px solid rgba(255,255,255,0.9);
+  box-shadow:
+    0 2px 4px rgba(120, 85, 40, 0.08),
+    0 10px 24px rgba(120, 85, 40, 0.10),
+    inset 1px 1px 0 rgba(255,255,255,0.9);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -144,41 +172,98 @@ body {
   transition: transform .2s, box-shadow .25s;
   -webkit-tap-highlight-color: transparent;
 }
-.nxt-pill:hover { transform: translateY(-2px); box-shadow: 0 16px 40px rgba(90,60,30,0.15); }
+.nxt-pill:hover { transform: translateY(-2px); }
 
-/* Variant: Amber */
+/* Variant: Amber — warm orange with halo */
 .nxt-card--amber {
-  background: linear-gradient(145deg, #F7BA6B 0%, #EE964B 100%);
+  background:
+    radial-gradient(120% 100% at 30% 20%, #FFCB7A 0%, #F2A95C 55%, #E58C3B 100%);
   color: #2a1a08;
-  box-shadow: var(--sh-soft), var(--sh-glow-a);
-  border-color: rgba(255,200,140,.4);
+  border: 1px solid rgba(255,220,180,0.55);
+  box-shadow:
+    0 2px 4px rgba(180, 90, 20, 0.25),
+    0 14px 30px rgba(220, 120, 40, 0.35),
+    0 28px 60px rgba(220, 120, 40, 0.25),
+    0 0 46px 6px rgba(255, 165, 80, 0.45),
+    inset 1.5px 1.5px 0 rgba(255, 240, 210, 0.7),
+    inset -1px -1px 0 rgba(170, 80, 20, 0.25);
+}
+.nxt-card--amber:hover {
+  box-shadow:
+    0 4px 8px rgba(180, 90, 20, 0.3),
+    0 18px 38px rgba(220, 120, 40, 0.4),
+    0 36px 70px rgba(220, 120, 40, 0.3),
+    0 0 70px 12px rgba(255, 165, 80, 0.55),
+    inset 1.5px 1.5px 0 rgba(255, 240, 210, 0.75);
 }
 
-/* Variant: Violet */
+/* Variant: Violet — intense neon halo */
 .nxt-card--violet {
-  background: linear-gradient(145deg, #7E73FF 0%, #5B4EEB 100%);
+  background:
+    radial-gradient(120% 100% at 30% 20%, #9A90FF 0%, #6B5FFF 50%, #4838D9 100%);
   color: #fff;
-  box-shadow: var(--sh-soft), var(--sh-glow-v);
-  border-color: rgba(170,155,255,.4);
+  border: 1.5px solid rgba(186, 175, 255, 0.7);
+  box-shadow:
+    0 2px 4px rgba(40, 20, 120, 0.25),
+    0 14px 30px rgba(90, 70, 230, 0.4),
+    0 28px 60px rgba(90, 70, 230, 0.3),
+    0 0 26px 8px rgba(138, 123, 255, 0.65),
+    0 0 66px 18px rgba(138, 123, 255, 0.35),
+    inset 1.5px 1.5px 0 rgba(220, 215, 255, 0.55),
+    inset -1px -1px 0 rgba(30, 10, 90, 0.25);
+}
+.nxt-card--violet:hover {
+  box-shadow:
+    0 4px 8px rgba(40, 20, 120, 0.3),
+    0 18px 38px rgba(90, 70, 230, 0.48),
+    0 36px 72px rgba(90, 70, 230, 0.36),
+    0 0 36px 12px rgba(138, 123, 255, 0.75),
+    0 0 96px 26px rgba(138, 123, 255, 0.45),
+    inset 1.5px 1.5px 0 rgba(220, 215, 255, 0.6);
 }
 
-/* Variant: Black (matte) */
+/* Variant: Black (matte) — deep shadow for contrast */
 .nxt-card--black {
-  background: #0E0E0E;
+  background: linear-gradient(155deg, #1a1a1a 0%, #0E0E0E 55%, #050505 100%);
   color: #fff;
-  box-shadow: var(--sh-soft);
-  border-color: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.25),
+    0 14px 30px rgba(0, 0, 0, 0.3),
+    0 28px 60px rgba(0, 0, 0, 0.28),
+    inset 1px 1px 0 rgba(255, 255, 255, 0.08),
+    inset -1px -1px 0 rgba(0, 0, 0, 0.5);
 }
 .nxt-card--black:hover {
-  box-shadow: 0 18px 50px rgba(0,0,0,0.35);
+  box-shadow:
+    0 4px 10px rgba(0, 0, 0, 0.3),
+    0 20px 40px rgba(0, 0, 0, 0.38),
+    0 40px 80px rgba(0, 0, 0, 0.35),
+    inset 1px 1px 0 rgba(255, 255, 255, 0.12);
 }
 
-/* Variant: Green-neon */
+/* Variant: Green-neon — dark core with intense green outline */
 .nxt-card--green {
-  background: #0E0E0E;
+  background: linear-gradient(155deg, #1a1a1a 0%, #0E0E0E 55%, #050505 100%);
   color: #fff;
-  border: 1.5px solid var(--card-green-bd);
-  box-shadow: var(--sh-soft), var(--sh-glow-g);
+  border: 2px solid var(--card-green-bd);
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.25),
+    0 14px 30px rgba(0, 0, 0, 0.3),
+    0 28px 60px rgba(0, 0, 0, 0.25),
+    0 0 22px 6px rgba(34, 224, 122, 0.55),
+    0 0 56px 14px rgba(34, 224, 122, 0.3),
+    inset 0 0 20px rgba(34, 224, 122, 0.12),
+    inset 1px 1px 0 rgba(255, 255, 255, 0.06);
+}
+.nxt-card--green:hover {
+  box-shadow:
+    0 4px 10px rgba(0, 0, 0, 0.3),
+    0 18px 38px rgba(0, 0, 0, 0.35),
+    0 36px 70px rgba(0, 0, 0, 0.3),
+    0 0 32px 10px rgba(34, 224, 122, 0.7),
+    0 0 86px 22px rgba(34, 224, 122, 0.4),
+    inset 0 0 26px rgba(34, 224, 122, 0.18);
 }
 
 /* Selected check */
