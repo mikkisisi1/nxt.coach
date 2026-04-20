@@ -50,16 +50,9 @@ export default function HomePage() {
     <div className="nxt-grain home-mobile" style={{ position: "relative" }}>
       {/* ─── TOP BAR ─── */}
       <nav className="home-topbar">
-        <div className="nxt-topbar-pill" data-testid="nav-logo">
-          <div
-            style={{
-              width: 22, height: 22, borderRadius: 6,
-              background: "linear-gradient(135deg, #C8AF84, #9B7F54)",
-              display: "flex", alignItems: "center", justifyContent: "center",
-              fontWeight: 800, fontSize: 11, color: "#2E2B28",
-            }}
-          >N</div>
-          NXT.COACH
+        <div className="home-logo" data-testid="nav-logo">
+          <span className="logo-mark">N</span>
+          <span className="logo-text">NXT.COACH</span>
         </div>
         <button
           onClick={() => setMenuOpen((v) => !v)}
@@ -174,15 +167,26 @@ export default function HomePage() {
         .home-topbar {
           flex-shrink: 0;
           display: flex; align-items: center; justify-content: space-between;
-          padding: 10px 14px;
+          padding: 12px 16px;
           z-index: 10;
-          background: linear-gradient(180deg, rgba(226, 218, 208, .9) 60%, rgba(226, 218, 208, 0) 100%);
-          backdrop-filter: blur(6px);
+          background: transparent;
         }
-        .home-topbar .nxt-topbar-pill {
-          padding: 6px 12px;
-          font-size: 11px;
-          gap: 7px;
+        .home-logo {
+          display: flex; align-items: center; gap: 8px;
+          font-family: 'Inter', sans-serif;
+          font-weight: 800;
+          font-size: 13px;
+          letter-spacing: .04em;
+          color: var(--charcoal-dk);
+        }
+        .home-logo .logo-mark {
+          width: 22px; height: 22px;
+          border-radius: 6px;
+          background: linear-gradient(135deg, #C8AF84, #9B7F54);
+          display: inline-flex; align-items: center; justify-content: center;
+          font-weight: 800; font-size: 11px;
+          color: #2E2B28;
+          box-shadow: 0 1px 2px rgba(46,43,40,.18), inset 0 1px 0 rgba(255,255,255,.3);
         }
 
         .burger-btn {
@@ -197,7 +201,7 @@ export default function HomePage() {
         }
         .burger-btn span {
           display: block;
-          width: 20px;
+          width: 22px;
           height: 1.5px;
           background: var(--charcoal-dk);
           border-radius: 2px;
@@ -227,36 +231,52 @@ export default function HomePage() {
           position: relative; z-index: 2;
         }
 
-        /* ─── MENTOR ROW: vertical cards, photo fills, name button at bottom ─── */
+        /* ─── MENTOR ROW: объёмные кнопки-карточки ─── */
         .mentor-row {
           display: grid;
           grid-template-columns: 1fr 1fr;
-          gap: 10px;
+          gap: 12px;
           flex-shrink: 0;
         }
         .mentor-card {
           position: relative;
           padding: 0;
           margin: 0;
-          border: 1px solid var(--warm-grey-dk);
-          border-radius: 16px;
+          border: 1px solid rgba(46, 43, 40, .12);
+          border-radius: 20px;
           overflow: hidden;
           background: var(--off-white-lt);
           cursor: pointer;
           display: flex;
           flex-direction: column;
-          transition: transform .15s, box-shadow .25s, border-color .2s;
-          box-shadow: 0 2px 6px rgba(46, 43, 40, .08), 0 10px 22px rgba(46, 43, 40, .1);
+          transition: transform .18s cubic-bezier(.2,.7,.2,1), box-shadow .25s, border-color .2s;
+          box-shadow:
+            0 1px 0 rgba(255,255,255,.6) inset,
+            0 -2px 4px rgba(46,43,40,.06) inset,
+            0 2px 4px rgba(46, 43, 40, .08),
+            0 6px 14px rgba(46, 43, 40, .12),
+            0 16px 32px rgba(46, 43, 40, .14),
+            0 28px 60px rgba(46, 43, 40, .12);
         }
         .mentor-card:hover {
-          transform: translateY(-1px);
-          box-shadow: 0 4px 10px rgba(46, 43, 40, .14), 0 14px 30px rgba(46, 43, 40, .16);
+          transform: translateY(-2px);
+          box-shadow:
+            0 1px 0 rgba(255,255,255,.7) inset,
+            0 -2px 4px rgba(46,43,40,.06) inset,
+            0 3px 6px rgba(46, 43, 40, .12),
+            0 10px 22px rgba(46, 43, 40, .18),
+            0 22px 46px rgba(46, 43, 40, .18),
+            0 36px 80px rgba(46, 43, 40, .16);
         }
+        .mentor-card:active { transform: translateY(0); }
         .mentor-card.is-active {
           border-color: var(--brass);
-          box-shadow: 0 4px 10px rgba(66, 62, 59, .22),
-                      0 18px 44px rgba(155, 127, 84, .32),
-                      inset 0 0 0 2px var(--brass);
+          box-shadow:
+            0 1px 0 rgba(255,255,255,.7) inset,
+            inset 0 0 0 2px var(--brass),
+            0 4px 10px rgba(66, 62, 59, .22),
+            0 14px 30px rgba(155, 127, 84, .30),
+            0 28px 64px rgba(155, 127, 84, .28);
         }
         .mentor-photo-wrap {
           position: relative;
@@ -275,26 +295,33 @@ export default function HomePage() {
           object-position: center 18%;
         }
         .mentor-check {
-          top: 8px !important;
-          right: 8px !important;
-          width: 22px !important;
-          height: 22px !important;
+          top: 10px !important;
+          right: 10px !important;
+          width: 24px !important;
+          height: 24px !important;
         }
         .mentor-name-btn {
           flex-shrink: 0;
           width: 100%;
-          padding: 11px 10px;
+          padding: 13px 10px;
           text-align: center;
-          background: linear-gradient(180deg, #423E3B 0%, #2E2B28 100%);
+          background:
+            linear-gradient(180deg, #5A5551 0%, #2E2B28 100%);
           color: var(--off-white);
           font-family: 'Inter', sans-serif;
           font-weight: 700;
-          font-size: 14px;
+          font-size: 15px;
           letter-spacing: .02em;
+          box-shadow:
+            inset 0 1px 0 rgba(246, 244, 242, .12),
+            inset 0 -1px 0 rgba(0, 0, 0, .25);
         }
         .mentor-card.is-active .mentor-name-btn {
-          background: linear-gradient(180deg, #C8AF84 0%, #9B7F54 100%);
+          background: linear-gradient(180deg, #D9BE90 0%, #B4986B 55%, #9B7F54 100%);
           color: #2E2B28;
+          box-shadow:
+            inset 0 1px 0 rgba(255, 255, 255, .4),
+            inset 0 -1px 0 rgba(0, 0, 0, .18);
         }
 
         /* ─── SUBJECTS 3×3 ─── */
@@ -302,17 +329,37 @@ export default function HomePage() {
           display: grid;
           grid-template-columns: repeat(3, minmax(0, 1fr));
           grid-auto-rows: 1fr;
-          gap: 8px;
+          gap: 10px;
           flex: 1;
           min-height: 0;
         }
 
-        .nxt-card {
+        .subjects-grid .nxt-card {
           padding: 10px 10px !important;
-          border-radius: 14px;
+          border-radius: 16px;
           gap: 6px;
           min-height: 0;
+          transition: transform .18s cubic-bezier(.2,.7,.2,1), box-shadow .25s;
+          box-shadow:
+            inset 0 1px 0 rgba(255, 255, 255, .35),
+            inset 0 -1px 0 rgba(46, 43, 40, .06),
+            0 1px 2px rgba(46, 43, 40, .08),
+            0 4px 10px rgba(46, 43, 40, .10),
+            0 12px 24px rgba(46, 43, 40, .10),
+            0 22px 44px rgba(46, 43, 40, .08);
         }
+        .subjects-grid .nxt-card:hover {
+          transform: translateY(-2px);
+          box-shadow:
+            inset 0 1px 0 rgba(255, 255, 255, .4),
+            inset 0 -1px 0 rgba(46, 43, 40, .08),
+            0 2px 4px rgba(46, 43, 40, .12),
+            0 8px 18px rgba(46, 43, 40, .16),
+            0 18px 36px rgba(46, 43, 40, .14),
+            0 30px 60px rgba(46, 43, 40, .12);
+        }
+        .subjects-grid .nxt-card:active { transform: translateY(0); }
+
         .nxt-check {
           top: 6px !important;
           right: 6px !important;
