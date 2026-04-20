@@ -166,9 +166,9 @@ export default function ChatPage() {
           alignItems: "center",
           justifyContent: "space-between",
           padding: "14px clamp(16px, 3vw, 32px)",
-          background: "rgba(251,248,243,0.82)",
+          background: "rgba(246, 244, 242, 0.82)",
           backdropFilter: "blur(14px)",
-          borderBottom: "1px solid rgba(120,100,70,0.14)",
+          borderBottom: "1px solid rgba(155, 140, 120, 0.22)",
           zIndex: 5,
           position: "relative",
         }}
@@ -181,7 +181,7 @@ export default function ChatPage() {
             aria-label="Меню"
             data-testid="chat-menu-btn"
           >
-            <Menu size={18} color="#111" strokeWidth={2.2} />
+            <Menu size={18} color="var(--charcoal-dk)" strokeWidth={2.2} />
           </button>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
             <div style={{ position: "relative" }}>
@@ -192,19 +192,19 @@ export default function ChatPage() {
                 style={{
                   width: 44, height: 44, borderRadius: "50%",
                   objectFit: "cover", objectPosition: "center 10%",
-                  border: "2px solid #FBF8F3",
-                  boxShadow: "0 6px 18px rgba(90,60,30,0.22), 0 0 0 1px rgba(120,100,70,0.2)",
+                  border: "2px solid var(--off-white)",
+                  boxShadow: "0 6px 18px rgba(66, 62, 59, 0.22), 0 0 0 1px rgba(155, 140, 120, 0.28)",
                 }}
               />
               <span style={{
                 position: "absolute", bottom: 0, right: 0,
                 width: 11, height: 11, borderRadius: "50%",
-                background: "#22c55e", boxShadow: "0 0 6px #22c55e",
-                border: "2px solid #FBF8F3",
+                background: "var(--brass)", boxShadow: "0 0 6px var(--brass-lt)",
+                border: "2px solid var(--off-white)",
               }} />
             </div>
             <div>
-              <div style={{ fontWeight: 700, fontSize: 15, color: "#111", lineHeight: 1.1 }} data-testid="chat-mentor-name">
+              <div style={{ fontWeight: 700, fontSize: 15, color: "var(--charcoal-dk)", lineHeight: 1.1 }} data-testid="chat-mentor-name">
                 {mentorFullName}
               </div>
               <div className="nxt-label-sm" style={{ fontSize: 11 }}>
@@ -222,14 +222,14 @@ export default function ChatPage() {
           data-testid="chat-notes-btn"
           style={{ position: "relative" }}
         >
-          <NotebookPen size={18} color="#111" strokeWidth={2.2} />
+          <NotebookPen size={18} color="var(--charcoal-dk)" strokeWidth={2.2} />
           {messages.filter((m) => m.role === "assistant").length > 0 && (
             <span style={{
               position: "absolute", top: -4, right: -4,
-              background: "#6B5FFF", color: "#fff",
+              background: "var(--brass)", color: "var(--off-white)",
               borderRadius: 999, fontSize: 9, fontWeight: 700,
               padding: "2px 6px", minWidth: 18, textAlign: "center",
-              boxShadow: "0 2px 6px rgba(107,95,255,0.4)",
+              boxShadow: "0 2px 6px rgba(155, 127, 84, 0.4)",
             }}>
               {messages.filter((m) => m.role === "assistant").length}
             </span>
@@ -255,16 +255,16 @@ export default function ChatPage() {
               style={{
                 width: 104, height: 104, borderRadius: "50%",
                 objectFit: "cover", objectPosition: "center 10%",
-                boxShadow: "0 12px 40px rgba(90,60,30,0.22)",
-                border: "3px solid #FBF8F3",
+                boxShadow: "0 12px 40px rgba(66, 62, 59, 0.22)",
+                border: "3px solid var(--off-white)",
                 margin: "0 auto 16px",
               }}
             />
-            <div className="nxt-display" style={{ fontSize: 28, color: "#111" }}>
+            <div className="nxt-display" style={{ fontSize: 28, color: "var(--charcoal-dk)" }}>
               Привет! Я {mentorName}.
             </div>
             <p className="nxt-label-sm" style={{ marginTop: 6, fontSize: 14 }}>
-              Сегодня у нас <span style={{ color: "#6B5FFF", fontWeight: 600 }}>{SUBJECTS_MAP[subject]}</span>.<br/>
+              Сегодня у нас <span style={{ color: "var(--brass-dk)", fontWeight: 600 }}>{SUBJECTS_MAP[subject]}</span>.<br/>
               Напиши или скажи голосом — с чего начнём?
             </p>
             <div style={{ marginTop: 18, display: "flex", flexWrap: "wrap", gap: 8, justifyContent: "center" }}>
@@ -275,8 +275,8 @@ export default function ChatPage() {
                   data-testid={`quick-${q.slice(0, 6)}`}
                   style={{
                     padding: "8px 16px", borderRadius: 999,
-                    background: "#FBF8F3", border: "1px solid rgba(120,100,70,0.18)",
-                    fontSize: 13, color: "#111", cursor: "pointer",
+                    background: "var(--off-white-lt)", border: "1px solid rgba(155, 140, 120, 0.28)",
+                    fontSize: 13, color: "var(--charcoal-dk)", cursor: "pointer",
                     boxShadow: "var(--sh-soft)",
                   }}
                 >
@@ -304,7 +304,7 @@ export default function ChatPage() {
                 style={{
                   width: 28, height: 28, borderRadius: "50%",
                   objectFit: "cover", objectPosition: "center 10%",
-                  border: "2px solid #FBF8F3",
+                  border: "2px solid var(--off-white)",
                   flexShrink: 0,
                 }}
               />
@@ -327,7 +327,7 @@ export default function ChatPage() {
             <img
               src={mentorPhoto}
               alt=""
-              style={{ width: 28, height: 28, borderRadius: "50%", objectFit: "cover", objectPosition: "center 10%", border: "2px solid #FBF8F3", flexShrink: 0 }}
+              style={{ width: 28, height: 28, borderRadius: "50%", objectFit: "cover", objectPosition: "center 10%", border: "2px solid var(--off-white)", flexShrink: 0 }}
             />
             <div className="chat-bubble-ai">
               <div className="chat-typing"><span/><span/><span/></div>
@@ -340,7 +340,7 @@ export default function ChatPage() {
       {/* ─── INPUT BAR ─── */}
       <div className="chat-input-bar">
         {error && (
-          <div className="nxt-label-sm" style={{ color: "#7a1f1f", marginBottom: 6, textAlign: "center", fontSize: 12 }} data-testid="chat-error">
+          <div className="nxt-label-sm" style={{ color: "var(--charcoal-dk)", marginBottom: 6, textAlign: "center", fontSize: 12 }} data-testid="chat-error">
             {error}
           </div>
         )}
@@ -387,7 +387,7 @@ export default function ChatPage() {
         <div className="nxt-overlay" onClick={() => setMenuOpen(false)} data-testid="menu-modal">
           <div className="nxt-modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 420 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
-              <div className="nxt-display" style={{ fontSize: 26 }}>Меню</div>
+              <div className="nxt-display" style={{ fontSize: 26, color: "var(--charcoal-dk)" }}>Меню</div>
               <button onClick={() => setMenuOpen(false)} className="nxt-icon-pill" aria-label="Закрыть">
                 <X size={16} />
               </button>
@@ -427,7 +427,7 @@ export default function ChatPage() {
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 16 }}>
               <div>
                 <div className="nxt-label-sm" style={{ letterSpacing: ".18em", textTransform: "uppercase", fontSize: 10, fontWeight: 700 }}>ЗАПИСИ {mentorName.toUpperCase()}</div>
-                <div className="nxt-display" style={{ fontSize: 26, color: "#111", marginTop: 2 }}>
+                <div className="nxt-display" style={{ fontSize: 26, color: "var(--charcoal-dk)", marginTop: 2 }}>
                   Записи занятия
                 </div>
               </div>
@@ -439,18 +439,18 @@ export default function ChatPage() {
               className="nxt-scroll"
               style={{
                 maxHeight: "55vh", overflowY: "auto",
-                background: "#fff",
+                background: "var(--off-white-lt)",
                 padding: 18,
                 borderRadius: 14,
-                border: "1px solid rgba(120,100,70,0.14)",
+                border: "1px solid rgba(155, 140, 120, 0.22)",
                 fontSize: 13,
                 lineHeight: 1.6,
-                color: "#111",
+                color: "var(--charcoal-dk)",
                 whiteSpace: "pre-wrap",
               }}
               data-testid="notes-content"
             >
-              {notesText || <span style={{ color: "#7A7266" }}>Пока пусто. Начни занятие — здесь появятся все ответы профессора в виде конспекта.</span>}
+              {notesText || <span style={{ color: "var(--muted-tan-dk)" }}>Пока пусто. Начни занятие — здесь появятся все ответы профессора в виде конспекта.</span>}
             </div>
             {notesText && (
               <div style={{ marginTop: 14, display: "flex", justifyContent: "flex-end" }}>
@@ -478,20 +478,21 @@ function MenuRow({ icon, label, onClick, testId, danger }) {
       style={{
         display: "flex", alignItems: "center", gap: 12,
         padding: "14px 16px",
-        background: "#fff",
-        border: "1px solid rgba(120,100,70,0.14)",
+        background: "var(--off-white-lt)",
+        border: "1px solid rgba(155, 140, 120, 0.22)",
         borderRadius: 14,
         cursor: "pointer",
         fontFamily: "Inter, sans-serif",
         fontSize: 14, fontWeight: 500,
-        color: danger ? "#7a1f1f" : "#111",
+        color: danger ? "var(--charcoal-dk)" : "var(--charcoal-dk)",
         textAlign: "left",
         transition: "transform .15s, box-shadow .2s",
+        opacity: danger ? 0.9 : 1,
       }}
       onMouseDown={(e) => e.currentTarget.style.transform = "scale(0.98)"}
       onMouseUp={(e) => e.currentTarget.style.transform = ""}
     >
-      <span style={{ color: danger ? "#7a1f1f" : "#111", display: "flex" }}>{icon}</span>
+      <span style={{ color: danger ? "var(--muted-tan-dk)" : "var(--charcoal-dk)", display: "flex" }}>{icon}</span>
       {label}
     </button>
   );

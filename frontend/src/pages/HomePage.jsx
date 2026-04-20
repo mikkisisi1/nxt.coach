@@ -5,37 +5,31 @@ import henryPhoto from "@/assets/henry.jpg";
 import lindaPhoto from "@/assets/linda.jpg";
 import {
   Code2, Sigma, Atom, FlaskConical, Dna, Languages,
-  Landmark, BookOpen, TrendingUp, Scale, Search, X, Check, ArrowRight,
+  Landmark, BookOpen, TrendingUp, Scale, Check, ArrowRight,
 } from "lucide-react";
 
 const ICONS = {
   Code2, Sigma, Atom, FlaskConical, Dna, Languages, Landmark, BookOpen, TrendingUp, Scale,
 };
 
-// 10 предметов распределены между 5 вариантами
+// Чередование только из 5 вариантов нашей палитры
 const VARIANT_PATTERN = [
-  "neutral", "amber",
-  "violet",  "black",
-  "green",   "neutral",
-  "amber",   "violet",
-  "neutral", "black",
+  "neutral", "warm",
+  "brass",   "charcoal",
+  "tan",     "neutral",
+  "brass",   "warm",
+  "charcoal","tan",
 ];
 
 export default function HomePage() {
   const [subjects, setSubjects] = useState([]);
   const [subject, setSubject] = useState(null);
   const [voice, setVoice] = useState(null);
-  const [filterOpen, setFilterOpen] = useState(false);
-  const [search, setSearch] = useState("");
   const navigate = useNavigate();
 
   useEffect(() => {
     api.get("/subjects").then(({ data }) => setSubjects(data.subjects || []));
   }, []);
-
-  const visibleSubjects = subjects.filter((s) =>
-    search ? s.name.toLowerCase().includes(search.toLowerCase()) : true
-  );
 
   const bothSelected = subject && voice;
 
@@ -52,42 +46,33 @@ export default function HomePage() {
   ];
 
   return (
-    <div className="nxt-grain home-mobile" style={{ minHeight: "100vh", position: "relative" }}>
+    <div className="nxt-grain home-mobile" style={{ position: "relative" }}>
       {/* ─── TOP BAR ─── */}
       <nav className="home-topbar">
         <div className="nxt-topbar-pill" data-testid="nav-logo">
           <div
             style={{
-              width: 24, height: 24, borderRadius: 6,
-              background: "linear-gradient(135deg, #F2A95C, #E08232)",
+              width: 22, height: 22, borderRadius: 6,
+              background: "linear-gradient(135deg, #C8AF84, #9B7F54)",
               display: "flex", alignItems: "center", justifyContent: "center",
-              fontWeight: 800, fontSize: 12, color: "#120800",
+              fontWeight: 800, fontSize: 11, color: "#2E2B28",
             }}
           >N</div>
           NXT.COACH
         </div>
-
-        <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-          <button
-            className="nxt-icon-pill"
-            onClick={() => setFilterOpen(true)}
-            data-testid="nav-search-btn"
-            aria-label="Поиск"
-            style={{ width: 38, height: 38 }}
-          >
-            <Search size={15} color="#111" strokeWidth={2.2} />
-          </button>
+        <div data-testid="home-mode-badge" style={{
+          fontSize: 9, letterSpacing: ".18em", textTransform: "uppercase",
+          fontWeight: 700, color: "var(--muted-tan-dk)",
+        }}>
+          ТЕСТ-РЕЖИМ
         </div>
       </nav>
 
       {/* ─── MAIN ─── */}
       <main className="home-main">
         <div style={{ textAlign: "center" }}>
-          <h1
-            className="nxt-display home-h1"
-            data-testid="home-h1"
-          >
-            Выбери <span style={{ color: "#6B5FFF" }}>профессора</span><br/>и предмет
+          <h1 className="nxt-display home-h1" data-testid="home-h1">
+            Выбери <span style={{ color: "var(--brass-dk)" }}>профессора</span><br/>и предмет
           </h1>
           <p className="nxt-label-sm home-subtitle">
             {voice && subject
@@ -96,7 +81,7 @@ export default function HomePage() {
               ? "Теперь выбери предмет ↓"
               : subject && !voice
               ? "Теперь выбери преподавателя ↑"
-              : "1. Нажми на преподавателя   2. Выбери предмет"}
+              : "1. Преподаватель   2. Предмет"}
           </p>
         </div>
 
@@ -113,9 +98,9 @@ export default function HomePage() {
                 style={{
                   padding: 0,
                   textAlign: "left",
-                  borderColor: active ? "#6B5FFF" : undefined,
+                  borderColor: active ? "var(--brass)" : undefined,
                   boxShadow: active
-                    ? "0 4px 10px rgba(40,20,120,.25), 0 18px 44px rgba(90,70,230,.4), 0 38px 80px rgba(90,70,230,.3), 0 0 30px 10px rgba(138,123,255,.7), 0 0 80px 22px rgba(138,123,255,.4), inset 1.5px 1.5px 0 rgba(220,215,255,.55)"
+                    ? "0 4px 10px rgba(66, 62, 59, .22), 0 18px 44px rgba(155, 127, 84, .32), 0 38px 80px rgba(155, 127, 84, .2), inset 0 0 0 2px var(--brass)"
                     : undefined,
                 }}
               >
@@ -126,35 +111,36 @@ export default function HomePage() {
                     style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "center 12%" }}
                   />
                   {active && (
-                    <div className="nxt-check" style={{ top: 10, right: 10 }}>
-                      <Check size={13} strokeWidth={3} />
+                    <div className="nxt-check" style={{ top: 8, right: 8, width: 20, height: 20 }}>
+                      <Check size={12} strokeWidth={3} />
                     </div>
                   )}
                   <div
                     style={{
-                      position: "absolute", bottom: 8, left: 8,
-                      padding: "3px 8px", borderRadius: 999,
-                      background: "rgba(255,255,255,.9)", backdropFilter: "blur(6px)",
+                      position: "absolute", bottom: 6, left: 6,
+                      padding: "2px 7px", borderRadius: 999,
+                      background: "rgba(246, 244, 242, .92)", backdropFilter: "blur(6px)",
                       fontSize: 8, letterSpacing: ".14em", fontWeight: 700,
-                      display: "flex", alignItems: "center", gap: 5,
+                      display: "flex", alignItems: "center", gap: 4,
+                      color: "var(--charcoal-dk)",
                     }}
                   >
-                    <span style={{ width: 5, height: 5, borderRadius: "50%", background: "#22c55e", boxShadow: "0 0 5px #22c55e" }} />
+                    <span style={{ width: 5, height: 5, borderRadius: "50%", background: "var(--brass)", boxShadow: "0 0 5px var(--brass-lt)" }} />
                     ОНЛАЙН
                   </div>
                 </div>
-                <div style={{ padding: "10px 12px" }}>
+                <div style={{ padding: "8px 10px" }}>
                   <div
                     style={{
-                      fontSize: 9, letterSpacing: ".14em", textTransform: "uppercase",
-                      fontWeight: 700, color: active ? "#6B5FFF" : "#7A7266",
+                      fontSize: 8, letterSpacing: ".14em", textTransform: "uppercase",
+                      fontWeight: 700, color: active ? "var(--brass-dk)" : "var(--muted-tan-dk)",
                       marginBottom: 2,
                     }}
                   >
                     {active ? "✓ ВЫБРАН" : "ИИ-МЕНТОР"}
                   </div>
                   <div className="nxt-display mentor-name">{m.name}</div>
-                  <div className="nxt-label-sm" style={{ marginTop: 2, fontSize: 11 }}>{m.subtitle}</div>
+                  <div className="nxt-label-sm mentor-sub">{m.subtitle}</div>
                 </div>
               </button>
             );
@@ -163,20 +149,17 @@ export default function HomePage() {
 
         {/* ─── SUBJECT GRID 2×5 ─── */}
         <div className="subjects-grid">
-          {visibleSubjects.map((s, idx) => {
+          {subjects.map((s, idx) => {
             const Icon = ICONS[s.icon] || BookOpen;
             const active = subject?.id === s.id;
             const variant = VARIANT_PATTERN[idx % VARIANT_PATTERN.length];
+            const activeVariant = active ? "brass" : variant;
 
             const iconColor =
-              active ? "#fff" :
-              variant === "amber" ? "#2a1a08" :
-              variant === "violet" ? "#fff" :
-              variant === "black" ? "#22E07A" :
-              variant === "green" ? "#22E07A" :
-              "#111";
-
-            const activeVariant = active ? "violet" : variant;
+              active ? "#2E2B28" :
+              variant === "neutral" || variant === "warm" ? "var(--charcoal-dk)" :
+              variant === "brass" ? "#2E2B28" :
+              /* tan / charcoal */  "var(--off-white)";
 
             return (
               <button
@@ -190,7 +173,7 @@ export default function HomePage() {
                     <Check size={12} strokeWidth={3} />
                   </div>
                 )}
-                <Icon size={22} color={iconColor} strokeWidth={2} />
+                <Icon size={20} color={active ? "#2E2B28" : iconColor} strokeWidth={2} />
                 <div>
                   <div className="nxt-label subject-label">
                     {s.name}
@@ -210,210 +193,200 @@ export default function HomePage() {
             className="start-btn-big"
           >
             {bothSelected ? (
-              <>Начать занятие <ArrowRight size={18} /></>
+              <>Начать занятие <ArrowRight size={16} /></>
             ) : (
               <>Выбери преподавателя и предмет</>
             )}
           </button>
-          <div className="nxt-label-sm" data-testid="home-mode-badge" style={{
-            marginTop: 10, textAlign: "center",
-            letterSpacing: ".18em", textTransform: "uppercase", fontSize: 9,
-          }}>
-            ТЕСТОВЫЙ РЕЖИМ · БЕЗ РЕГИСТРАЦИИ
-          </div>
         </div>
       </main>
 
-      {/* ─── FILTER / SEARCH PANEL ─── */}
-      {filterOpen && (
-        <div className="nxt-overlay" onClick={() => setFilterOpen(false)} data-testid="filter-modal">
-          <div
-            className="nxt-modal"
-            onClick={(e) => e.stopPropagation()}
-            style={{ maxWidth: 440, padding: "26px 22px" }}
-          >
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
-              <div className="nxt-display" style={{ fontSize: 24 }}>Поиск</div>
-              <button onClick={() => setFilterOpen(false)} className="nxt-icon-pill" aria-label="Закрыть">
-                <X size={15} />
-              </button>
-            </div>
-            <input
-              autoFocus
-              type="text"
-              placeholder="Математика, физика…"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="chat-input"
-              data-testid="search-input"
-              style={{ width: "100%" }}
-            />
-            <div style={{ marginTop: 12, display: "flex", flexWrap: "wrap", gap: 6 }}>
-              {subjects.slice(0, 6).map((s) => (
-                <button
-                  key={s.id}
-                  onClick={() => { setSearch(s.name); }}
-                  style={{
-                    padding: "6px 12px", borderRadius: 999,
-                    background: "#FBF8F3", border: "1px solid rgba(120,100,70,0.14)",
-                    fontSize: 12, color: "#111", cursor: "pointer",
-                  }}
-                >{s.name}</button>
-              ))}
-            </div>
-            <div style={{ marginTop: 18, display: "flex", gap: 8, justifyContent: "flex-end" }}>
-              <button
-                onClick={() => { setSearch(""); }}
-                className="nxt-topbar-pill"
-                style={{ background: "#FBF8F3", color: "#111", border: "1px solid rgba(120,100,70,0.14)" }}
-              >
-                Сбросить
-              </button>
-              <button
-                onClick={() => setFilterOpen(false)}
-                className="nxt-topbar-pill"
-                data-testid="filter-apply-btn"
-              >
-                <Check size={14} /> Готово
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
       <style>{`
-        .home-mobile { padding-bottom: 120px; }
+        /* Mobile: всё должно помещаться в 100vh без прокрутки */
+        .home-mobile {
+          min-height: 100vh;
+          height: 100vh;
+          max-height: 100vh;
+          display: flex;
+          flex-direction: column;
+          overflow: hidden;
+        }
 
         .home-topbar {
-          position: sticky; top: 0;
+          flex-shrink: 0;
           display: flex; align-items: center; justify-content: space-between;
-          padding: 12px 16px;
+          padding: 8px 14px;
           z-index: 10;
-          background: linear-gradient(180deg, rgba(232,217,196,.92) 60%, rgba(232,217,196,0) 100%);
+          background: linear-gradient(180deg, rgba(226, 218, 208, .9) 60%, rgba(226, 218, 208, 0) 100%);
           backdrop-filter: blur(6px);
+        }
+        .home-topbar .nxt-topbar-pill {
+          padding: 6px 12px;
+          font-size: 11px;
+          gap: 7px;
         }
 
         .home-main {
-          padding: 6px 16px 16px;
-          display: flex; flex-direction: column; gap: 18px;
+          flex: 1;
+          min-height: 0;
+          padding: 4px 12px 10px;
+          display: flex; flex-direction: column;
+          gap: 10px;
           position: relative; z-index: 2;
         }
 
         .home-h1 {
-          font-size: clamp(32px, 9vw, 56px);
-          line-height: 1.02;
+          font-size: clamp(22px, 6.5vw, 34px);
+          line-height: 1.04;
         }
-
         .home-subtitle {
-          margin-top: 6px;
-          font-size: 13px;
+          margin-top: 3px;
+          font-size: 11px;
         }
 
         .mentor-row {
           display: grid;
           grid-template-columns: 1fr 1fr;
-          gap: 12px;
+          gap: 8px;
+          flex-shrink: 0;
         }
-
+        .mentor-card { display: flex; flex-direction: row; align-items: stretch; }
+        .mentor-card > div:first-child {
+          width: 40%;
+          aspect-ratio: auto !important;
+          min-height: 76px;
+        }
+        .mentor-card > div:last-child {
+          flex: 1;
+          padding: 8px 10px !important;
+          display: flex; flex-direction: column; justify-content: center;
+        }
         .mentor-name {
-          font-size: clamp(15px, 4.6vw, 20px);
-          color: #111;
+          font-size: 13px;
+          color: var(--charcoal-dk);
           line-height: 1.05;
           letter-spacing: -.02em;
+        }
+        .mentor-sub {
+          margin-top: 2px;
+          font-size: 10px;
         }
 
         .subjects-grid {
           display: grid;
-          grid-template-columns: repeat(2, minmax(0, 1fr));
-          gap: 12px;
+          grid-template-columns: repeat(5, minmax(0, 1fr));
+          grid-auto-rows: 1fr;
+          gap: 7px;
+          flex: 1;
+          min-height: 0;
         }
 
         .nxt-card {
-          aspect-ratio: 1.35 / 1;
-          padding: 14px 14px;
+          padding: 8px 8px !important;
+          border-radius: 14px;
+          gap: 4px;
+          min-height: 0;
+        }
+        .nxt-check {
+          top: 5px !important;
+          right: 5px !important;
+          width: 16px !important;
+          height: 16px !important;
         }
 
         .subject-label {
           font-weight: 600;
-          font-size: 13px;
+          font-size: 10px;
+          line-height: 1.1;
         }
 
-        /* Sticky bottom "start" button */
         .start-sticky {
-          position: fixed;
-          bottom: 0; left: 0; right: 0;
-          padding: 14px 16px 18px;
-          background: linear-gradient(0deg, rgba(232,217,196,.96) 50%, rgba(232,217,196,0) 100%);
-          backdrop-filter: blur(10px);
-          z-index: 20;
+          flex-shrink: 0;
+          padding: 4px 0 6px;
         }
 
         .start-btn-big {
           width: 100%;
-          height: 58px;
+          height: 46px;
           border-radius: 999px;
-          border: 1px solid rgba(255,255,255,.12);
-          background: linear-gradient(180deg, #1a1a1a 0%, #0E0E0E 100%);
-          color: #fff;
+          border: 1px solid rgba(246, 244, 242, .08);
+          background: linear-gradient(180deg, #5A5551 0%, #2E2B28 100%);
+          color: var(--off-white);
           font-family: 'Inter', sans-serif;
           font-weight: 700;
-          font-size: 15px;
+          font-size: 13px;
           letter-spacing: -.01em;
           cursor: pointer;
-          display: flex; align-items: center; justify-content: center; gap: 8px;
+          display: flex; align-items: center; justify-content: center; gap: 7px;
           box-shadow:
-            0 4px 10px rgba(0,0,0,.2),
-            0 18px 44px rgba(0,0,0,.3),
-            inset 0 1px 0 rgba(255,255,255,.08);
+            0 4px 10px rgba(46, 43, 40, .22),
+            0 14px 30px rgba(46, 43, 40, .28),
+            inset 0 1px 0 rgba(246, 244, 242, .08);
           transition: transform .15s, box-shadow .25s;
         }
         .start-btn-big:hover:not(:disabled) {
-          transform: translateY(-2px);
-          box-shadow: 0 6px 14px rgba(0,0,0,.24), 0 22px 54px rgba(0,0,0,.36), inset 0 1px 0 rgba(255,255,255,.12);
+          transform: translateY(-1px);
+          background: linear-gradient(180deg, #423E3B 0%, #2E2B28 100%);
         }
         .start-btn-big:disabled {
-          opacity: .55;
+          opacity: .65;
           cursor: not-allowed;
-          background: linear-gradient(180deg, #4a4540 0%, #38322d 100%);
+          background: linear-gradient(180deg, #AB9E8E 0%, #8F8374 100%);
+          color: var(--off-white);
         }
 
-        /* ≥ 768px: desktop tablet — 2 rows of 5 subjects */
+        /* Чуть больший мобильный (≥ 420px, высокие экраны) */
+        @media (min-height: 720px) {
+          .home-h1 { font-size: clamp(26px, 7vw, 38px); }
+          .mentor-card > div:first-child { min-height: 90px; }
+          .subject-label { font-size: 11px; }
+          .nxt-card { padding: 10px 10px !important; }
+        }
+
+        /* ≥ 768px: tablet / desktop — 2 ряда по 5 */
         @media (min-width: 768px) {
-          .home-mobile { padding-bottom: 0; min-height: 100vh; }
-          .home-topbar { padding: 18px 40px; }
-          .home-main {
+          .home-mobile {
             min-height: 100vh;
-            padding: 80px clamp(24px, 4vw, 56px) 32px;
-            gap: clamp(22px, 3vh, 38px);
+            height: 100vh;
+            max-height: 100vh;
+            overflow: hidden;
+          }
+          .home-topbar { padding: 18px 40px; }
+          .home-topbar .nxt-topbar-pill { padding: 10px 18px; font-size: 13px; }
+          .home-main {
+            padding: 8px clamp(24px, 4vw, 56px) 24px;
+            gap: clamp(14px, 2vh, 24px);
             justify-content: center;
           }
-          .home-h1 { font-size: clamp(44px, 6vw, 84px); }
-          .home-subtitle { font-size: 15px; }
+          .home-h1 { font-size: clamp(36px, 5vw, 64px); }
+          .home-subtitle { font-size: 14px; }
+
           .mentor-row {
-            gap: 24px;
+            gap: 18px;
             width: min(100%, 1240px);
             margin: 0 auto;
           }
-          .mentor-card { display: flex; flex-direction: row; height: clamp(200px, 28vh, 260px); }
-          .mentor-card > div:first-child { width: 50%; aspect-ratio: auto !important; }
-          .mentor-card > div:last-child { flex: 1; padding: 22px 26px !important; display: flex; flex-direction: column; justify-content: center; }
-          .mentor-name { font-size: clamp(22px, 2.4vw, 32px); }
+          .mentor-card { height: clamp(140px, 22vh, 200px); }
+          .mentor-card > div:first-child { width: 46%; }
+          .mentor-card > div:last-child { padding: 16px 22px !important; }
+          .mentor-name { font-size: clamp(18px, 2.2vw, 26px); }
+          .mentor-sub { font-size: 12px; }
+
           .subjects-grid {
             grid-template-columns: repeat(5, minmax(0,1fr));
-            gap: 20px;
+            grid-template-rows: repeat(2, 1fr);
+            gap: 14px;
             width: min(100%, 1240px);
             margin: 0 auto;
           }
-          .nxt-card { aspect-ratio: 1.05 / 1; padding: 22px 20px; }
-          .subject-label { font-size: 15px; }
+          .nxt-card { padding: 14px 14px !important; border-radius: 18px; }
+          .nxt-check { top: 10px !important; right: 10px !important; width: 20px !important; height: 20px !important; }
+          .subject-label { font-size: 14px; }
           .start-sticky {
-            position: static;
-            background: none;
-            backdrop-filter: none;
             padding: 0;
             text-align: center;
           }
-          .start-btn-big { max-width: 320px; margin: 0 auto; }
+          .start-btn-big { max-width: 320px; margin: 0 auto; height: 52px; font-size: 14px; }
         }
       `}</style>
     </div>
