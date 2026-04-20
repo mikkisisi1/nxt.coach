@@ -31,7 +31,10 @@ def get_openai_tts() -> OpenAITextToSpeech:
         key = os.environ.get("EMERGENT_LLM_KEY", "").strip()
         if not key:
             raise HTTPException(503, "EMERGENT_LLM_KEY не настроен в backend/.env")
-        _openai_tts = OpenAITextToSpeech(api_key=key)
+        # Инициализируем локально, затем присваиваем в глобал — чтобы при ошибке
+        # конструктора глобал остался None (без «полуинициализированного» состояния).
+        client = OpenAITextToSpeech(api_key=key)
+        _openai_tts = client
     return _openai_tts
 
 

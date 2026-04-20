@@ -14,9 +14,25 @@ if not BASE_URL:
     # Fallback for local testing
     BASE_URL = "https://coach-onboard-test.preview.emergentagent.com"
 
-# Test credentials from test_credentials.md
-ADMIN_EMAIL = "admin@nxt.coach"
-ADMIN_PASSWORD = "NxtCoach2026!"
+# Test credentials — read from env vars or /app/memory/test_credentials.md
+# Override in CI/shell:  TEST_ADMIN_EMAIL=... TEST_ADMIN_PASSWORD=... pytest ...
+ADMIN_EMAIL = os.environ.get("TEST_ADMIN_EMAIL", "admin@nxt.coach")
+ADMIN_PASSWORD = os.environ.get("TEST_ADMIN_PASSWORD", "")
+if not ADMIN_PASSWORD:
+    _cred_path = "/app/memory/test_credentials.md"
+    if os.path.exists(_cred_path):
+        with open(_cred_path, "r", encoding="utf-8") as _f:
+            _content = _f.read()
+        import re as _re
+        _m = _re.search(r"(?:password|пароль)\s*[:=]\s*`?([^\s`]+)`?", _content, _re.IGNORECASE)
+        if _m:
+            ADMIN_PASSWORD = _m.group(1).strip("`").strip()
+
+if not ADMIN_PASSWORD:
+    raise RuntimeError(
+        "Test admin password not found. Set TEST_ADMIN_PASSWORD env var "
+        "or populate /app/memory/test_credentials.md."
+    )
 
 
 class TestHealthEndpoints:
@@ -82,7 +98,7 @@ class TestAuthRegister:
         # Try to register again with same email
         response = requests.post(f"{BASE_URL}/api/auth/register", json=payload)
         assert response.status_code == 400
-        print(f"✓ Duplicate email correctly rejected with 400")
+        print("✓ Duplicate email correctly rejected with 400")
     
     def test_register_short_password_returns_400(self):
         """POST /api/auth/register with password<6 returns 400"""
@@ -90,7 +106,7 @@ class TestAuthRegister:
         payload = {"email": unique_email, "password": "12345"}  # 5 chars
         response = requests.post(f"{BASE_URL}/api/auth/register", json=payload)
         assert response.status_code == 400
-        print(f"✓ Short password correctly rejected with 400")
+        print("✓ Short password correctly rejected with 400")
 
 
 class TestAuthLogin:
@@ -107,14 +123,14 @@ class TestAuthLogin:
         assert "user" in data
         assert data["user"]["email"] == ADMIN_EMAIL
         assert data["user"]["role"] == "admin"
-        print(f"✓ Admin login successful, token received")
+        print("✓ Admin login successful, token received")
     
     def test_login_wrong_password_returns_401(self):
         """POST /api/auth/login with wrong password returns 401"""
         payload = {"email": ADMIN_EMAIL, "password": "WrongPassword123"}
         response = requests.post(f"{BASE_URL}/api/auth/login", json=payload)
         assert response.status_code == 401
-        print(f"✓ Wrong password correctly rejected with 401")
+        print("✓ Wrong password correctly rejected with 401")
 
 
 class TestAuthMe:
@@ -144,7 +160,7 @@ class TestAuthMe:
         """GET /api/auth/me without token returns 401"""
         response = requests.get(f"{BASE_URL}/api/auth/me")
         assert response.status_code == 401
-        print(f"✓ /me without token correctly rejected with 401")
+        print("✓ /me without token correctly rejected with 401")
 
 
 class TestAuthPrefs:
@@ -165,7 +181,7 @@ class TestAuthPrefs:
         assert response.status_code == 200
         data = response.json()
         
-        assert data["ok"] == True
+        assert data["ok"] is True
         assert "updated" in data
         print(f"✓ Preferences updated: {data['updated']}")
         
@@ -174,7 +190,7 @@ class TestAuthPrefs:
         me_data = me_response.json()
         assert me_data["selected_subject"] == "math"
         assert me_data["selected_voice"] == "female"
-        print(f"✓ Preferences verified via /me endpoint")
+        print("✓ Preferences verified via /me endpoint")
 
 
 class TestChatEndpoint:
@@ -252,13 +268,12 @@ class TestChatEndpoint:
             assert response.status_code == 200
             data = response.json()
             
-            expected_count = (i + 1) * 2
             print(f"  Message {i+1}: free_messages_used={data.get('free_messages_used')}, needs_tariff={data.get('needs_tariff')}")
-            
+
             # After 6th message, count should be 12 and needs_tariff should be true
             if i == 5:
-                assert data.get("free_messages_used") == 12 or data.get("needs_tariff") == True
-                print(f"✓ Free message quota reached after 6 messages")
+                assert data.get("free_messages_used") == 12 or data.get("needs_tariff") is True
+                print("✓ Free message quota reached after 6 messages")
 
 
 class TestChatHistory:
@@ -351,8 +366,8 @@ class TestPaymentsEndpoints:
         assert response.status_code == 200
         data = response.json()
         
-        assert data["ok"] == True
-        assert data["stub"] == True
+        assert data["ok"] is True
+        assert data["stub"] is True
         assert data["tariff"] == "month"
         assert data["minutes_left"] == 500
         print(f"✓ Month tariff activated (STUB): minutes_left={data['minutes_left']}")
@@ -370,7 +385,7 @@ class TestPaymentsEndpoints:
         payload = {"tariff_id": "free"}
         response = requests.post(f"{BASE_URL}/api/payments/activate", json=payload, headers=headers)
         assert response.status_code == 400
-        print(f"✓ Free tariff activation correctly rejected with 400")
+        print("✓ Free tariff activation correctly rejected with 400")
     
     def test_activate_invalid_tariff_returns_404(self, admin_token):
         """POST /api/payments/activate with {tariff_id:'bogus'} returns 404"""
@@ -378,7 +393,7 @@ class TestPaymentsEndpoints:
         payload = {"tariff_id": "bogus"}
         response = requests.post(f"{BASE_URL}/api/payments/activate", json=payload, headers=headers)
         assert response.status_code == 404
-        print(f"✓ Invalid tariff correctly rejected with 404")
+        print("✓ Invalid tariff correctly rejected with 404")
 
 
 class TestTTSEndpoint:
@@ -390,7 +405,7 @@ class TestTTSEndpoint:
         response = requests.post(f"{BASE_URL}/api/tts", json=payload)
         # Expected: 503 because OPENROUTER_API_KEY is empty
         assert response.status_code == 503
-        print(f"✓ TTS correctly returns 503 when OPENROUTER_API_KEY is not set")
+        print("✓ TTS correctly returns 503 when OPENROUTER_API_KEY is not set")
     
     def test_tts_voices_endpoint(self):
         """GET /api/tts/voices returns available voices"""
@@ -418,7 +433,7 @@ class TestSTTEndpoint:
         response = requests.post(f"{BASE_URL}/api/stt", files=files, data=data)
         # Expected: 503 because OPENROUTER_API_KEY is empty
         assert response.status_code == 503
-        print(f"✓ STT correctly returns 503 when OPENROUTER_API_KEY is not set")
+        print("✓ STT correctly returns 503 when OPENROUTER_API_KEY is not set")
 
 
 # Run tests if executed directly

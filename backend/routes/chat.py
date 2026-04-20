@@ -337,7 +337,6 @@ async def chat_endpoint(req: ChatRequest, request: Request):
 
     # ТЕСТОВЫЙ РЕЖИМ: без лимитов и без тарифных заглушек
     is_free_phase = True
-    has_minutes = True
     free_count = 0
 
     sid = f"{user_id or 'anon'}_{req.session_id}"

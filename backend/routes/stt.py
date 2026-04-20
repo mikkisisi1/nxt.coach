@@ -23,7 +23,8 @@ def get_stt_client() -> OpenAISpeechToText:
         key = os.environ.get("EMERGENT_LLM_KEY", "").strip()
         if not key:
             raise HTTPException(503, "EMERGENT_LLM_KEY не настроен в backend/.env")
-        _stt_client = OpenAISpeechToText(api_key=key)
+        client = OpenAISpeechToText(api_key=key)
+        _stt_client = client
     return _stt_client
 
 

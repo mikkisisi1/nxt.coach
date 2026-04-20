@@ -25,7 +25,8 @@ export const useSpeechRecognition = (language = 'ru-RU') => {
     }
 
     if (recognitionRef.current) {
-      try { recognitionRef.current.abort(); } catch (_) { /* ignore */ }
+      try { recognitionRef.current.abort(); }
+      catch (err) { console.debug('[STT] abort on restart failed', err); }
     }
 
     setTranscript('');
@@ -64,12 +65,16 @@ export const useSpeechRecognition = (language = 'ru-RU') => {
     recognition.onstart = () => setIsListening(true);
 
     try { recognition.start(); }
-    catch (e) { setIsListening(false); }
+    catch (err) {
+      console.error('[STT] start failed', err);
+      setIsListening(false);
+    }
   }, []);
 
   const stopListening = useCallback(() => {
     if (recognitionRef.current) {
-      try { recognitionRef.current.stop(); } catch (_) { /* ignore */ }
+      try { recognitionRef.current.stop(); }
+      catch (err) { console.debug('[STT] stop failed', err); }
     }
     setIsListening(false);
   }, []);
