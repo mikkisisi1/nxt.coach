@@ -368,8 +368,9 @@ export default function HomePage() {
         }
         .subject-label {
           font-weight: 600;
-          font-size: 11px;
-          line-height: 1.15;
+          font-size: 9.5px;
+          line-height: 1.1;
+          letter-spacing: -.01em;
         }
 
         .home-caption {
@@ -385,8 +386,8 @@ export default function HomePage() {
 
         /* Чуть больший мобильный */
         @media (min-height: 720px) {
-          .subject-label { font-size: 12px; }
-          .nxt-card { padding: 12px 12px !important; }
+          .subject-label { font-size: 10.5px; }
+          .subjects-grid .nxt-card { padding: 12px 10px !important; }
           .mentor-name-btn { font-size: 15px; padding: 13px 10px; }
           .home-caption { font-size: 13px; }
         }
@@ -417,9 +418,9 @@ export default function HomePage() {
             width: min(100%, 960px);
             margin: 0 auto;
           }
-          .nxt-card { padding: 18px 16px !important; border-radius: 18px; }
+          .subjects-grid .nxt-card { padding: 18px 16px !important; border-radius: 18px; }
           .nxt-check { top: 10px !important; right: 10px !important; width: 22px !important; height: 22px !important; }
-          .subject-label { font-size: 15px; }
+          .subject-label { font-size: 14px; }
 
           .home-caption { font-size: 14px; padding: 8px 0 4px; }
         }
