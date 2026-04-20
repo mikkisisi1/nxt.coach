@@ -357,6 +357,7 @@ export default function HomePage() {
         }
 
         .subjects-grid .nxt-card {
+          position: relative;
           padding: 10px 10px !important;
           border-radius: 16px;
           gap: 6px;
@@ -371,6 +372,19 @@ export default function HomePage() {
             0 18px 36px rgba(46, 43, 40, .18),
             0 34px 68px rgba(46, 43, 40, .14);
         }
+        /* Мягкий внутренний цветовой градиент — диагональный блик + вуаль снизу */
+        .subjects-grid .nxt-card::after {
+          content: '';
+          position: absolute;
+          inset: 0;
+          border-radius: inherit;
+          pointer-events: none;
+          background:
+            radial-gradient(140% 90% at 8% 6%, rgba(255, 255, 255, .28) 0%, rgba(255, 255, 255, 0) 55%),
+            radial-gradient(120% 80% at 95% 100%, rgba(46, 43, 40, .18) 0%, rgba(46, 43, 40, 0) 60%);
+          mix-blend-mode: soft-light;
+        }
+        .subjects-grid .nxt-card > * { position: relative; z-index: 1; }
         .subjects-grid .nxt-card:hover {
           transform: translateY(-2px);
           box-shadow:
