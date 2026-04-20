@@ -847,7 +847,7 @@ export default function ChatPage() {
           align-self: flex-start;
           background: rgba(46, 43, 40, 0.82);
           backdrop-filter: blur(6px);
-          color: var(--brass-lt);
+          color: var(--off-white);
           border: 1px solid rgba(180, 152, 107, 0.4);
           border-bottom-left-radius: 4px;
           position: relative;
