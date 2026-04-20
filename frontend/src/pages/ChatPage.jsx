@@ -140,7 +140,7 @@ export default function ChatPage() {
           voice,
           language: "ru",
           session_id: sessionId,
-          provider: "mimo",
+          provider: "fish",
         }),
       });
       if (!resp.ok) return;

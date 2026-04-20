@@ -75,6 +75,62 @@ MIMO_PROFESSOR_STYLE = {
 }
 
 
+# ---------- Fish Audio TTS ----------
+FISH_AUDIO_BASE_URL = "https://api.fish.audio"
+
+# Default voice references (recommended for professor personas, support RU).
+# Overridable via FISH_AUDIO_MALE_ID / FISH_AUDIO_FEMALE_ID env vars.
+FISH_DEFAULT_MALE_ID = "a1413e509138430c972242c676cd105d"   # Проф. Генри — глубокий
+FISH_DEFAULT_FEMALE_ID = "7bfc60c405ad4be68c643fb24e654fcb"  # Проф. Линда — тёплый
+
+FISH_PROFESSOR_STYLE = {
+    "male":   "[calm and measured]",          # Проф. Генри — сдержанный академический тон
+    "female": "[warm and cheerful]",          # Проф. Линда — тёплый, поддерживающий
+}
+
+
+def _fish_voice_id(voice: str) -> str:
+    v = (voice or "male").lower()
+    if v == "female":
+        return os.environ.get("FISH_AUDIO_FEMALE_ID", "").strip() or FISH_DEFAULT_FEMALE_ID
+    return os.environ.get("FISH_AUDIO_MALE_ID", "").strip() or FISH_DEFAULT_MALE_ID
+
+
+async def synthesize_fish(text: str, voice: str) -> bytes:
+    key = os.environ.get("FISH_AUDIO_API_KEY", "").strip()
+    if not key:
+        raise HTTPException(503, "FISH_AUDIO_API_KEY не настроен в backend/.env")
+
+    reference_id = _fish_voice_id(voice)
+    style_prefix = FISH_PROFESSOR_STYLE.get((voice or "male").lower(), "")
+    styled_text = f"{style_prefix} {text}" if style_prefix and "[" not in text else text
+
+    payload = {
+        "text": styled_text,
+        "reference_id": reference_id,
+        "format": "mp3",
+        "mp3_bitrate": 128,
+        "latency": "normal",
+        "temperature": 0.65,
+        "top_p": 0.7,
+    }
+    headers = {
+        "Authorization": f"Bearer {key}",
+        "Content-Type": "application/json",
+        "model": "s2-pro",
+    }
+
+    async with httpx.AsyncClient(timeout=60.0) as client:
+        resp = await client.post(f"{FISH_AUDIO_BASE_URL}/v1/tts", json=payload, headers=headers)
+        if resp.status_code != 200:
+            logger.error(f"Fish Audio error: status={resp.status_code} body={resp.text[:300]}")
+            raise HTTPException(502, f"Fish Audio вернул ошибку: {resp.status_code}")
+        content = resp.content
+        if not content:
+            raise HTTPException(502, "Fish Audio: пустой ответ")
+        return content
+
+
 async def synthesize_mimo(text: str, voice: str, language: str) -> bytes:
     key = os.environ.get("MIMO_API_KEY", "").strip()
     if not key:
@@ -126,7 +182,7 @@ class TTSRequest(BaseModel):
     voice: Optional[str] = "male"
     language: Optional[str] = "ru"
     session_id: Optional[str] = None
-    provider: Optional[str] = "openai"  # "openai" | "mimo"
+    provider: Optional[str] = "fish"  # "fish" | "mimo" | "openai"
 
 
 # ---------- ENDPOINT ----------
@@ -142,18 +198,28 @@ async def tts_endpoint(req: TTSRequest):
     language = req.language or "ru"
 
     try:
-        if provider == "mimo":
+        if provider == "fish":
+            try:
+                audio_bytes = await synthesize_fish(text, voice)
+            except Exception as e_fish:
+                logger.warning(f"Fish Audio failed, falling back to MiMo: {e_fish}")
+                try:
+                    audio_bytes = await synthesize_mimo(text, voice, language)
+                except Exception as e_mimo:
+                    logger.warning(f"MiMo also failed, falling back to OpenAI: {e_mimo}")
+                    audio_bytes = await synthesize_openai(text, voice)
+        elif provider == "mimo":
             try:
                 audio_bytes = await synthesize_mimo(text, voice, language)
             except Exception as e_mimo:
-                logger.warning(f"MiMo failed, falling back to OpenAI: {e_mimo}")
-                audio_bytes = await synthesize_openai(text, voice)
+                logger.warning(f"MiMo failed, falling back to Fish Audio: {e_mimo}")
+                audio_bytes = await synthesize_fish(text, voice)
         else:
             try:
                 audio_bytes = await synthesize_openai(text, voice)
             except Exception as e_oa:
-                logger.warning(f"OpenAI TTS failed, falling back to MiMo: {e_oa}")
-                audio_bytes = await synthesize_mimo(text, voice, language)
+                logger.warning(f"OpenAI TTS failed, falling back to Fish Audio: {e_oa}")
+                audio_bytes = await synthesize_fish(text, voice)
 
         if not audio_bytes:
             raise HTTPException(502, "TTS провайдер вернул пустой ответ.")
