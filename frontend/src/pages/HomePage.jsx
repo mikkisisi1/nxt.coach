@@ -89,9 +89,9 @@ export default function HomePage() {
                       <Check size={12} strokeWidth={3} />
                     </div>
                   )}
-                </div>
-                <div className="mentor-name-btn">
-                  {m.name}
+                  <div className="mentor-name-btn">
+                    {m.name}
+                  </div>
                 </div>
               </button>
             );
@@ -301,27 +301,47 @@ export default function HomePage() {
           height: 24px !important;
         }
         .mentor-name-btn {
-          flex-shrink: 0;
-          width: 100%;
-          padding: 13px 10px;
+          position: absolute;
+          left: 50%;
+          bottom: 14px;
+          transform: translateX(-50%);
+          padding: 10px 22px;
+          min-width: 62%;
           text-align: center;
-          background:
-            linear-gradient(180deg, #5A5551 0%, #2E2B28 100%);
+          border-radius: 999px;
+          background: linear-gradient(180deg, #5A5551 0%, #2E2B28 100%);
           color: var(--off-white);
           font-family: 'Inter', sans-serif;
           font-weight: 700;
-          font-size: 15px;
-          letter-spacing: .02em;
+          font-size: 14px;
+          letter-spacing: .03em;
+          white-space: nowrap;
           box-shadow:
-            inset 0 1px 0 rgba(246, 244, 242, .12),
-            inset 0 -1px 0 rgba(0, 0, 0, .25);
+            inset 0 1px 0 rgba(246, 244, 242, .14),
+            inset 0 -1px 0 rgba(0, 0, 0, .3),
+            0 2px 4px rgba(46, 43, 40, .28),
+            0 8px 18px rgba(46, 43, 40, .32),
+            0 18px 36px rgba(46, 43, 40, .22);
+          transition: transform .18s cubic-bezier(.2,.7,.2,1), box-shadow .22s;
+        }
+        .mentor-card:hover .mentor-name-btn {
+          transform: translate(-50%, -2px);
+          box-shadow:
+            inset 0 1px 0 rgba(246, 244, 242, .18),
+            inset 0 -1px 0 rgba(0, 0, 0, .3),
+            0 4px 8px rgba(46, 43, 40, .32),
+            0 12px 24px rgba(46, 43, 40, .36),
+            0 24px 48px rgba(46, 43, 40, .24);
         }
         .mentor-card.is-active .mentor-name-btn {
           background: linear-gradient(180deg, #D9BE90 0%, #B4986B 55%, #9B7F54 100%);
           color: #2E2B28;
           box-shadow:
-            inset 0 1px 0 rgba(255, 255, 255, .4),
-            inset 0 -1px 0 rgba(0, 0, 0, .18);
+            inset 0 1px 0 rgba(255, 255, 255, .5),
+            inset 0 -1px 0 rgba(0, 0, 0, .18),
+            0 2px 4px rgba(66, 62, 59, .28),
+            0 10px 22px rgba(155, 127, 84, .42),
+            0 22px 44px rgba(155, 127, 84, .28);
         }
 
         /* ─── SUBJECTS 3×3 ─── */
@@ -388,7 +408,7 @@ export default function HomePage() {
         @media (min-height: 720px) {
           .subject-label { font-size: 10.5px; }
           .subjects-grid .nxt-card { padding: 12px 10px !important; }
-          .mentor-name-btn { font-size: 15px; padding: 13px 10px; }
+          .mentor-name-btn { font-size: 15px; padding: 11px 26px; bottom: 16px; }
           .home-caption { font-size: 13px; }
         }
 
@@ -410,7 +430,7 @@ export default function HomePage() {
             width: min(100%, 720px);
             margin: 0 auto;
           }
-          .mentor-name-btn { font-size: 18px; padding: 16px 10px; letter-spacing: .03em; }
+          .mentor-name-btn { font-size: 17px; padding: 13px 32px; bottom: 22px; letter-spacing: .04em; }
 
           .subjects-grid {
             grid-template-columns: repeat(3, minmax(0,1fr));
