@@ -929,7 +929,7 @@ export default function ChatPage() {
           position: fixed;
           inset: 0;
           z-index: 100;
-          background: var(--charcoal-dk);
+          background: #1A1816;
           display: flex;
           align-items: flex-end;
           justify-content: center;
