@@ -242,7 +242,7 @@ export default function HomePage() {
           position: relative;
           padding: 0;
           margin: 0;
-          border: 1px solid rgba(46, 43, 40, .12);
+          border: 0.5px solid var(--charcoal-dk);
           border-radius: 20px;
           overflow: hidden;
           background: var(--off-white-lt);
@@ -253,20 +253,20 @@ export default function HomePage() {
           box-shadow:
             0 1px 0 rgba(255,255,255,.6) inset,
             0 -2px 4px rgba(46,43,40,.06) inset,
-            0 2px 4px rgba(46, 43, 40, .08),
-            0 6px 14px rgba(46, 43, 40, .12),
-            0 16px 32px rgba(46, 43, 40, .14),
-            0 28px 60px rgba(46, 43, 40, .12);
+            0 4px 8px rgba(46, 43, 40, .16),
+            0 12px 24px rgba(46, 43, 40, .22),
+            0 26px 52px rgba(46, 43, 40, .22),
+            0 44px 88px rgba(46, 43, 40, .18);
         }
         .mentor-card:hover {
           transform: translateY(-2px);
           box-shadow:
             0 1px 0 rgba(255,255,255,.7) inset,
             0 -2px 4px rgba(46,43,40,.06) inset,
-            0 3px 6px rgba(46, 43, 40, .12),
-            0 10px 22px rgba(46, 43, 40, .18),
-            0 22px 46px rgba(46, 43, 40, .18),
-            0 36px 80px rgba(46, 43, 40, .16);
+            0 6px 12px rgba(46, 43, 40, .2),
+            0 16px 32px rgba(46, 43, 40, .28),
+            0 32px 64px rgba(46, 43, 40, .26),
+            0 54px 108px rgba(46, 43, 40, .22);
         }
         .mentor-card:active { transform: translateY(0); }
         .mentor-card.is-active {
@@ -274,9 +274,10 @@ export default function HomePage() {
           box-shadow:
             0 1px 0 rgba(255,255,255,.7) inset,
             inset 0 0 0 2px var(--brass),
-            0 4px 10px rgba(66, 62, 59, .22),
-            0 14px 30px rgba(155, 127, 84, .30),
-            0 28px 64px rgba(155, 127, 84, .28);
+            0 6px 12px rgba(66, 62, 59, .28),
+            0 18px 36px rgba(155, 127, 84, .36),
+            0 36px 72px rgba(155, 127, 84, .32),
+            0 56px 112px rgba(155, 127, 84, .22);
         }
         .mentor-photo-wrap {
           position: relative;
@@ -303,26 +304,26 @@ export default function HomePage() {
         .mentor-name-btn {
           position: absolute;
           left: 50%;
-          bottom: 14px;
+          bottom: 12px;
           transform: translateX(-50%);
-          padding: 10px 22px;
-          min-width: 62%;
+          padding: 7px 16px;
+          min-width: 0;
           text-align: center;
           border-radius: 999px;
           background: linear-gradient(180deg, #5A5551 0%, #2E2B28 100%);
           color: var(--off-white);
           font-family: 'Inter', sans-serif;
           font-weight: 700;
-          font-size: 14px;
+          font-size: 11.5px;
           letter-spacing: .03em;
           white-space: nowrap;
           box-shadow:
             inset 0 1px 0 rgba(246, 244, 242, .14),
             inset 0 -1px 0 rgba(0, 0, 0, .3),
             0 2px 4px rgba(46, 43, 40, .28),
-            0 8px 18px rgba(46, 43, 40, .32),
-            0 18px 36px rgba(46, 43, 40, .22);
-          transition: transform .18s cubic-bezier(.2,.7,.2,1), box-shadow .22s;
+            0 6px 14px rgba(46, 43, 40, .32),
+            0 14px 28px rgba(46, 43, 40, .24);
+          transition: transform .18s cubic-bezier(.2,.7,.2,1), background .18s, color .18s, box-shadow .22s;
         }
         .mentor-card:hover .mentor-name-btn {
           transform: translate(-50%, -2px);
@@ -330,9 +331,10 @@ export default function HomePage() {
             inset 0 1px 0 rgba(246, 244, 242, .18),
             inset 0 -1px 0 rgba(0, 0, 0, .3),
             0 4px 8px rgba(46, 43, 40, .32),
-            0 12px 24px rgba(46, 43, 40, .36),
-            0 24px 48px rgba(46, 43, 40, .24);
+            0 10px 20px rgba(46, 43, 40, .36),
+            0 20px 40px rgba(46, 43, 40, .26);
         }
+        .mentor-card:active .mentor-name-btn,
         .mentor-card.is-active .mentor-name-btn {
           background: linear-gradient(180deg, #D9BE90 0%, #B4986B 55%, #9B7F54 100%);
           color: #2E2B28;
@@ -340,8 +342,8 @@ export default function HomePage() {
             inset 0 1px 0 rgba(255, 255, 255, .5),
             inset 0 -1px 0 rgba(0, 0, 0, .18),
             0 2px 4px rgba(66, 62, 59, .28),
-            0 10px 22px rgba(155, 127, 84, .42),
-            0 22px 44px rgba(155, 127, 84, .28);
+            0 8px 18px rgba(155, 127, 84, .42),
+            0 18px 36px rgba(155, 127, 84, .28);
         }
 
         /* ─── SUBJECTS 3×3 ─── */
@@ -359,24 +361,25 @@ export default function HomePage() {
           border-radius: 16px;
           gap: 6px;
           min-height: 0;
+          border: 0.5px solid var(--charcoal-dk) !important;
           transition: transform .18s cubic-bezier(.2,.7,.2,1), box-shadow .25s;
           box-shadow:
             inset 0 1px 0 rgba(255, 255, 255, .35),
             inset 0 -1px 0 rgba(46, 43, 40, .06),
-            0 1px 2px rgba(46, 43, 40, .08),
-            0 4px 10px rgba(46, 43, 40, .10),
-            0 12px 24px rgba(46, 43, 40, .10),
-            0 22px 44px rgba(46, 43, 40, .08);
+            0 2px 4px rgba(46, 43, 40, .14),
+            0 8px 18px rgba(46, 43, 40, .18),
+            0 18px 36px rgba(46, 43, 40, .18),
+            0 34px 68px rgba(46, 43, 40, .14);
         }
         .subjects-grid .nxt-card:hover {
           transform: translateY(-2px);
           box-shadow:
             inset 0 1px 0 rgba(255, 255, 255, .4),
             inset 0 -1px 0 rgba(46, 43, 40, .08),
-            0 2px 4px rgba(46, 43, 40, .12),
-            0 8px 18px rgba(46, 43, 40, .16),
-            0 18px 36px rgba(46, 43, 40, .14),
-            0 30px 60px rgba(46, 43, 40, .12);
+            0 4px 8px rgba(46, 43, 40, .18),
+            0 12px 26px rgba(46, 43, 40, .24),
+            0 26px 52px rgba(46, 43, 40, .22),
+            0 44px 88px rgba(46, 43, 40, .18);
         }
         .subjects-grid .nxt-card:active { transform: translateY(0); }
 
@@ -408,7 +411,7 @@ export default function HomePage() {
         @media (min-height: 720px) {
           .subject-label { font-size: 10.5px; }
           .subjects-grid .nxt-card { padding: 12px 10px !important; }
-          .mentor-name-btn { font-size: 15px; padding: 11px 26px; bottom: 16px; }
+          .mentor-name-btn { font-size: 12px; padding: 8px 18px; bottom: 14px; }
           .home-caption { font-size: 13px; }
         }
 
@@ -430,7 +433,7 @@ export default function HomePage() {
             width: min(100%, 720px);
             margin: 0 auto;
           }
-          .mentor-name-btn { font-size: 17px; padding: 13px 32px; bottom: 22px; letter-spacing: .04em; }
+          .mentor-name-btn { font-size: 13px; padding: 9px 22px; bottom: 18px; letter-spacing: .04em; }
 
           .subjects-grid {
             grid-template-columns: repeat(3, minmax(0,1fr));
