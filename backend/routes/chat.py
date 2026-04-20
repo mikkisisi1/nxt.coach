@@ -11,7 +11,7 @@ import logging
 from collections import OrderedDict
 from datetime import datetime, timezone
 from typing import Optional
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Request, UploadFile, File, Form
 from pydantic import BaseModel
 from bson import ObjectId
 
@@ -405,6 +405,173 @@ async def chat_endpoint(req: ChatRequest, request: Request):
         if "401" in err or "Unauthorized" in err:
             raise HTTPException(503, "LLM API key invalid or not configured.")
         raise HTTPException(500, f"Chat error: {err}")
+
+
+# ---------- ATTACH ENDPOINT: photos + docs (PDF/DOCX/TXT/CSV/MD) ----------
+ATTACH_MAX_BYTES = 8 * 1024 * 1024  # 8 MB
+ATTACH_TEXT_LIMIT = 8000  # chars of extracted doc text to include
+IMG_MIME = {"image/jpeg", "image/jpg", "image/png", "image/webp", "image/gif", "image/heic", "image/heif"}
+
+
+def _extract_doc_text(raw: bytes, filename: str, content_type: str) -> str:
+    """Extract plain text from PDF / DOCX / TXT-like files. Returns '' if unsupported."""
+    name = (filename or "").lower()
+    ct = (content_type or "").lower()
+
+    # PDF
+    if name.endswith(".pdf") or ct == "application/pdf":
+        try:
+            import io
+            from pypdf import PdfReader
+            reader = PdfReader(io.BytesIO(raw))
+            parts = []
+            for page in reader.pages[:40]:
+                try:
+                    parts.append(page.extract_text() or "")
+                except Exception:
+                    continue
+            return "\n".join(parts).strip()
+        except Exception as e:
+            logger.warning(f"PDF extract failed: {e}")
+            return ""
+
+    # DOCX
+    if name.endswith(".docx") or "wordprocessingml" in ct:
+        try:
+            import io
+            from docx import Document
+            doc = Document(io.BytesIO(raw))
+            return "\n".join(p.text for p in doc.paragraphs).strip()
+        except Exception as e:
+            logger.warning(f"DOCX extract failed: {e}")
+            return ""
+
+    # Plain text / CSV / MD
+    if name.endswith((".txt", ".md", ".csv", ".log", ".json", ".xml", ".html")) or ct.startswith("text/"):
+        try:
+            return raw.decode("utf-8", errors="ignore").strip()
+        except Exception:
+            return ""
+
+    return ""
+
+
+@router.post("/chat/attach")
+async def chat_attach_endpoint(
+    request: Request,
+    file: UploadFile = File(...),
+    session_id: str = Form(...),
+    message: str = Form(""),
+    subject: Optional[str] = Form(None),
+    voice: Optional[str] = Form("male"),
+    language: Optional[str] = Form("ru"),
+):
+    """Accept an image or document, send it for analysis to the LLM (vision for images, extracted text for docs)."""
+    try:
+        user = await get_current_user(request)
+    except Exception:
+        user = {
+            "_id": None, "free_messages_count": 0,
+            "minutes_left": 999, "is_paid_session_active": True,
+            "selected_language": "ru",
+        }
+    user_id = user["_id"]
+
+    raw = await file.read()
+    if len(raw) > ATTACH_MAX_BYTES:
+        raise HTTPException(413, "Файл слишком большой (макс. 8 МБ).")
+    if not raw:
+        raise HTTPException(400, "Файл пуст.")
+
+    filename = file.filename or "attachment"
+    content_type = (file.content_type or "").lower()
+    user_message = (message or "").strip() or "Посмотри, пожалуйста, этот материал и разбери его."
+
+    sid = f"{user_id or 'anon'}_{session_id}"
+    await _init_session(
+        sid,
+        subject or user.get("selected_subject"),
+        language or "ru",
+        user_id,
+        voice or user.get("selected_voice") or "male",
+    )
+
+    is_image = content_type in IMG_MIME or filename.lower().endswith((".jpg", ".jpeg", ".png", ".webp", ".gif", ".heic", ".heif"))
+
+    if is_image:
+        # ── VISION: build multimodal content block ──
+        import base64 as _b64
+        b64 = _b64.b64encode(raw).decode("ascii")
+        mime = content_type if content_type.startswith("image/") else "image/jpeg"
+        data_url = f"data:{mime};base64,{b64}"
+
+        user_turn = {
+            "role": "user",
+            "content": [
+                {"type": "text", "text": user_message},
+                {"type": "image_url", "image_url": {"url": data_url}},
+            ],
+        }
+        chat_histories[sid].append({
+            "role": "user",
+            "content": f"[Загрузил изображение: {filename}] {user_message}",
+        })
+        # Build messages: keep text history but replace last user turn with multimodal
+        msgs = [dict(m) for m in _trim_messages(chat_histories[sid][:-1])]
+        msgs.append(user_turn)
+
+        ai_response = await call_llm(msgs, max_tokens=700)
+    else:
+        extracted = _extract_doc_text(raw, filename, content_type)
+        if not extracted:
+            raise HTTPException(
+                415,
+                "Формат не поддерживается. Принимаем: изображения (jpg/png/webp), PDF, DOCX, TXT, MD, CSV.",
+            )
+        trimmed = extracted[:ATTACH_TEXT_LIMIT]
+        truncated_note = "\n\n[Текст обрезан до 8000 символов для анализа.]" if len(extracted) > ATTACH_TEXT_LIMIT else ""
+
+        wrapped = (
+            f"Пользователь прикрепил файл «{filename}». Вот его содержимое:\n"
+            f"---\n{trimmed}{truncated_note}\n---\n\n"
+            f"Задача ученика: {user_message}"
+        )
+        chat_histories[sid].append({
+            "role": "user",
+            "content": f"[Загрузил файл: {filename}] {user_message}",
+        })
+        msgs = [dict(m) for m in _trim_messages(chat_histories[sid][:-1])]
+        msgs.append({"role": "user", "content": wrapped})
+
+        ai_response = await call_llm(msgs, max_tokens=700)
+
+    chat_histories[sid].append({"role": "assistant", "content": ai_response})
+
+    if user_id:
+        try:
+            await db.chat_messages.insert_one({
+                "user_id": user_id,
+                "session_id": session_id,
+                "user_message": f"[attachment:{filename}] {user_message}",
+                "ai_response": ai_response,
+                "timestamp": datetime.now(timezone.utc).isoformat(),
+                "subject": subject or user.get("selected_subject"),
+                "attachment_name": filename,
+                "attachment_type": "image" if is_image else "document",
+            })
+        except Exception as e:
+            logger.warning(f"attach db save failed: {e}")
+
+    return {
+        "message": ai_response,
+        "type": "ai_response",
+        "attachment_kind": "image" if is_image else "document",
+        "attachment_name": filename,
+        "needs_tariff": False,
+        "minutes_left": None,
+        "is_free_phase": True,
+        "free_messages_used": 0,
+    }
 
 
 @router.get("/chat/history/{session_id}")

@@ -5,7 +5,7 @@ import { useSpeechRecognition } from "@/hooks/useSpeechRecognition";
 import henryPhoto from "@/assets/henry.jpg";
 import lindaPhoto from "@/assets/linda.jpg";
 import {
-  Mic, Send, X, ArrowLeft, Camera, Volume2, VolumeX, NotebookPen,
+  Mic, Send, X, ArrowLeft, Paperclip, Volume2, VolumeX, NotebookPen, Image as ImageIcon, FileText, Camera,
 } from "lucide-react";
 
 function genSessionId() {
@@ -41,6 +41,14 @@ export default function ChatPage() {
 
   const [showRunningText, setShowRunningText] = useState(false);
   const [runningText, setRunningText] = useState("");
+
+  const [attachOpen, setAttachOpen] = useState(false);
+  const [pendingAttach, setPendingAttach] = useState(null); // { file, kind, preview }
+  const [uploading, setUploading] = useState(false);
+
+  const cameraInputRef = useRef(null);
+  const galleryInputRef = useRef(null);
+  const fileInputRef = useRef(null);
 
   const subject = params.get("subject") || localStorage.getItem("nxt_subject") || null;
   const voice = params.get("voice") || localStorage.getItem("nxt_voice") || "male";
@@ -201,6 +209,71 @@ export default function ChatPage() {
     else startListening();
   };
 
+  // ─── ATTACHMENTS ───
+  const handleFileSelected = (e, kind) => {
+    const f = e.target.files?.[0];
+    e.target.value = ""; // allow re-selecting same file
+    if (!f) return;
+    if (f.size > 8 * 1024 * 1024) {
+      setError("Файл слишком большой (макс. 8 МБ).");
+      return;
+    }
+    setError("");
+    const isImg = (f.type || "").startsWith("image/") || /\.(jpe?g|png|webp|gif|heic|heif)$/i.test(f.name);
+    const attach = { file: f, kind: isImg ? "image" : "document", name: f.name };
+    if (isImg) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        attach.preview = reader.result;
+        setPendingAttach(attach);
+      };
+      reader.readAsDataURL(f);
+    } else {
+      setPendingAttach(attach);
+    }
+    setAttachOpen(false);
+  };
+
+  const sendAttach = async () => {
+    if (!pendingAttach || uploading) return;
+    setUploading(true);
+    setError("");
+    const attach = pendingAttach;
+    const userText = input.trim();
+    const userMsgId = Date.now();
+
+    setMessages((prev) => [...prev, {
+      role: "user",
+      content: userText || `📎 ${attach.name}`,
+      id: userMsgId,
+      attachment: { name: attach.name, kind: attach.kind, preview: attach.preview },
+    }]);
+    setInput("");
+    setPendingAttach(null);
+
+    try {
+      const fd = new FormData();
+      fd.append("file", attach.file, attach.name);
+      fd.append("session_id", sessionId);
+      fd.append("message", userText);
+      fd.append("subject", subject || "");
+      fd.append("voice", voice);
+      fd.append("language", "ru");
+      const resp = await fetch(`${API}/chat/attach`, { method: "POST", body: fd });
+      const data = await resp.json();
+      if (!resp.ok) {
+        throw new Error(data.detail || "Не удалось обработать файл.");
+      }
+      const aiMsgId = Date.now() + 1;
+      setMessages((prev) => [...prev, { role: "assistant", content: data.message, id: aiMsgId }]);
+      playAudio(data.message, aiMsgId);
+    } catch (e) {
+      setError(e.message || "Ошибка загрузки файла.");
+    } finally {
+      setUploading(false);
+    }
+  };
+
   const notesText = messages
     .filter((m) => m.role === "assistant")
     .map((m, i) => `${i + 1}. ${m.content}`)
@@ -279,6 +352,19 @@ export default function ChatPage() {
                 className={`chat-message ${msg.role}`}
                 data-testid={`chat-message-${idx}`}
               >
+                {msg.attachment?.kind === "image" && msg.attachment.preview && (
+                  <img
+                    src={msg.attachment.preview}
+                    alt={msg.attachment.name}
+                    className="chat-attach-preview"
+                  />
+                )}
+                {msg.attachment?.kind === "document" && (
+                  <div className="chat-attach-file" data-testid={`chat-attach-file-${idx}`}>
+                    <FileText size={16} strokeWidth={1.6} />
+                    <span>{msg.attachment.name}</span>
+                  </div>
+                )}
                 {msg.content}
                 {msg.role === "assistant" && (
                   <button
@@ -311,6 +397,41 @@ export default function ChatPage() {
         {/* ─── INPUT AREA (порт из Xicon) ─── */}
         <div className="chat-input-area" data-testid="chat-input-area">
           {error && <div className="chat-err">{error}</div>}
+
+          {pendingAttach && (
+            <div className="attach-preview" data-testid="attach-preview">
+              {pendingAttach.kind === "image" && pendingAttach.preview ? (
+                <img src={pendingAttach.preview} alt={pendingAttach.name} />
+              ) : (
+                <div className="attach-doc-icon">
+                  <FileText size={22} strokeWidth={1.4} />
+                </div>
+              )}
+              <div className="attach-info">
+                <div className="attach-name">{pendingAttach.name}</div>
+                <div className="attach-kind">
+                  {pendingAttach.kind === "image" ? "Изображение" : "Документ"}
+                </div>
+              </div>
+              <button
+                className="attach-remove"
+                onClick={() => setPendingAttach(null)}
+                aria-label="Убрать"
+                data-testid="attach-remove-btn"
+              >
+                <X size={14} />
+              </button>
+              <button
+                className="attach-send"
+                onClick={sendAttach}
+                disabled={uploading}
+                data-testid="attach-send-btn"
+              >
+                {uploading ? "…" : <Send size={14} strokeWidth={1.8} />}
+              </button>
+            </div>
+          )}
+
           <div className="input-container">
             {showRunningText && runningText ? (
               <span className="running-text-inner">{runningText}</span>
@@ -327,24 +448,22 @@ export default function ChatPage() {
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyPress={handleKeyPress}
-                placeholder="Напиши сообщение…"
+                placeholder={pendingAttach ? "Сопроводи вопросом (опц.)…" : "Напиши сообщение…"}
                 className="chat-text-input-inner"
                 data-testid="chat-input"
-                disabled={sending}
+                disabled={sending || uploading}
               />
             )}
             {!isListening && !showRunningText && (
               <button
-                className="camera-inline-btn"
-                onClick={() => {
-                  setError("Фото подключим позже.");
-                  setTimeout(() => setError(""), 2000);
-                }}
-                disabled={sending}
-                data-testid="camera-inline-btn"
-                aria-label="Камера"
+                className="attach-inline-btn"
+                onClick={() => setAttachOpen(true)}
+                disabled={sending || uploading}
+                data-testid="attach-inline-btn"
+                aria-label="Прикрепить"
+                title="Прикрепить фото или документ"
               >
-                <Camera size={19} strokeWidth={1.5} />
+                <Paperclip size={19} strokeWidth={1.5} />
               </button>
             )}
           </div>
@@ -353,7 +472,7 @@ export default function ChatPage() {
             <button
               className="send-btn"
               onClick={() => sendMessage()}
-              disabled={!input.trim() || sending}
+              disabled={!input.trim() || sending || pendingAttach}
               data-testid="chat-send-btn"
               aria-label="Отправить"
             >
@@ -364,14 +483,89 @@ export default function ChatPage() {
           <button
             className={`mic-btn ${isListening ? "recording" : ""}`}
             onClick={handleMicClick}
-            disabled={sending || !isSupported}
+            disabled={sending || !isSupported || uploading}
             data-testid="chat-mic-btn"
             aria-label={isListening ? "Остановить запись" : "Голосовой ввод"}
             title={!isSupported ? "Браузер не поддерживает распознавание речи" : ""}
           >
             <Mic size={20} strokeWidth={1.5} />
           </button>
+
+          {/* Скрытые input'ы */}
+          <input
+            type="file"
+            ref={cameraInputRef}
+            accept="image/*"
+            capture="environment"
+            style={{ display: "none" }}
+            onChange={(e) => handleFileSelected(e, "camera")}
+            data-testid="attach-input-camera"
+          />
+          <input
+            type="file"
+            ref={galleryInputRef}
+            accept="image/*"
+            style={{ display: "none" }}
+            onChange={(e) => handleFileSelected(e, "gallery")}
+            data-testid="attach-input-gallery"
+          />
+          <input
+            type="file"
+            ref={fileInputRef}
+            accept=".pdf,.docx,.txt,.md,.csv,.log,.json,.xml,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/*"
+            style={{ display: "none" }}
+            onChange={(e) => handleFileSelected(e, "file")}
+            data-testid="attach-input-file"
+          />
         </div>
+
+        {/* ─── ATTACH PICKER (3 опции) ─── */}
+        {attachOpen && (
+          <div className="attach-overlay" onClick={() => setAttachOpen(false)} data-testid="attach-modal">
+            <div className="attach-sheet" onClick={(e) => e.stopPropagation()}>
+              <div className="attach-sheet-head">
+                <div className="attach-sheet-title">Что прикрепим?</div>
+                <button className="header-btn" onClick={() => setAttachOpen(false)} aria-label="Закрыть">
+                  <X size={16} />
+                </button>
+              </div>
+              <button
+                className="attach-option"
+                onClick={() => cameraInputRef.current?.click()}
+                data-testid="attach-opt-camera"
+              >
+                <Camera size={22} strokeWidth={1.5} />
+                <div>
+                  <div className="attach-opt-label">Камера</div>
+                  <div className="attach-opt-sub">Сфотографировать задачу</div>
+                </div>
+              </button>
+              <button
+                className="attach-option"
+                onClick={() => galleryInputRef.current?.click()}
+                data-testid="attach-opt-gallery"
+              >
+                <ImageIcon size={22} strokeWidth={1.5} />
+                <div>
+                  <div className="attach-opt-label">Фото из галереи</div>
+                  <div className="attach-opt-sub">JPG, PNG, WebP, HEIC</div>
+                </div>
+              </button>
+              <button
+                className="attach-option"
+                onClick={() => fileInputRef.current?.click()}
+                data-testid="attach-opt-file"
+              >
+                <FileText size={22} strokeWidth={1.5} />
+                <div>
+                  <div className="attach-opt-label">Документ</div>
+                  <div className="attach-opt-sub">PDF, DOCX, TXT, CSV, MD</div>
+                </div>
+              </button>
+              <div className="attach-foot">Макс. 8 МБ. Профессор изучит и разберёт.</div>
+            </div>
+          </div>
+        )}
 
         <audio ref={audioRef} style={{ display: "none" }} />
       </div>
@@ -683,7 +877,8 @@ export default function ChatPage() {
           color: rgba(246, 244, 242, 0.4);
         }
 
-        .camera-inline-btn {
+        .camera-inline-btn,
+        .attach-inline-btn {
           position: absolute;
           right: 8px;
           top: 50%;
@@ -696,8 +891,10 @@ export default function ChatPage() {
           color: rgba(246, 244, 242, 0.55);
           transition: color 0.2s ease;
         }
-        .camera-inline-btn:hover { color: var(--off-white); }
-        .camera-inline-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+        .camera-inline-btn:hover,
+        .attach-inline-btn:hover { color: var(--brass); }
+        .camera-inline-btn:disabled,
+        .attach-inline-btn:disabled { opacity: 0.3; cursor: not-allowed; }
 
         /* Wave — 2 перекрещивающиеся волны */
         .wave-inner {
@@ -836,6 +1033,159 @@ export default function ChatPage() {
         .notes-copy:hover { transform: translateY(-1px); }
 
         @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        /* ─── ATTACH: picker bottom sheet ─── */
+        .attach-overlay {
+          position: fixed; inset: 0;
+          background: rgba(20, 18, 16, 0.7);
+          backdrop-filter: blur(8px);
+          z-index: 300;
+          display: flex; align-items: flex-end; justify-content: center;
+          animation: fadeIn .18s ease;
+          padding: 0 12px 12px;
+        }
+        .attach-sheet {
+          width: 100%;
+          max-width: 480px;
+          background: rgba(46, 43, 40, 0.98);
+          border: 1px solid rgba(180, 152, 107, 0.4);
+          border-radius: 22px;
+          padding: 18px 16px 20px;
+          box-shadow: 0 -20px 60px rgba(0, 0, 0, 0.5);
+          animation: sheetUp .28s cubic-bezier(.2, 1, .36, 1);
+        }
+        @keyframes sheetUp {
+          from { transform: translateY(30px); opacity: 0; }
+          to   { transform: translateY(0);    opacity: 1; }
+        }
+        .attach-sheet-head {
+          display: flex; justify-content: space-between; align-items: center;
+          margin-bottom: 14px;
+        }
+        .attach-sheet-title {
+          font-size: 15px; font-weight: 600;
+          color: var(--off-white);
+          letter-spacing: -0.01em;
+        }
+        .attach-option {
+          width: 100%;
+          display: flex; align-items: center; gap: 14px;
+          padding: 14px 14px;
+          margin-bottom: 8px;
+          background: rgba(66, 62, 59, 0.55);
+          border: 1px solid rgba(180, 152, 107, 0.25);
+          border-radius: 14px;
+          color: var(--off-white);
+          text-align: left;
+          cursor: pointer;
+          transition: all .2s;
+        }
+        .attach-option:hover {
+          background: rgba(180, 152, 107, 0.18);
+          border-color: var(--brass);
+          transform: translateY(-1px);
+        }
+        .attach-option svg { color: var(--brass); flex-shrink: 0; }
+        .attach-opt-label { font-size: 14px; font-weight: 600; }
+        .attach-opt-sub {
+          font-size: 11px; color: rgba(246, 244, 242, 0.48);
+          margin-top: 2px;
+        }
+        .attach-foot {
+          margin-top: 8px;
+          font-size: 10px;
+          text-align: center;
+          color: rgba(246, 244, 242, 0.38);
+          letter-spacing: 0.02em;
+        }
+
+        /* ─── ATTACH: preview before send ─── */
+        .attach-preview {
+          position: relative;
+          display: flex; align-items: center; gap: 10px;
+          padding: 8px 44px 8px 8px;
+          margin-bottom: 8px;
+          background: rgba(66, 62, 59, 0.6);
+          border: 1px solid rgba(180, 152, 107, 0.3);
+          border-radius: 14px;
+        }
+        .attach-preview img {
+          width: 44px; height: 44px;
+          object-fit: cover;
+          border-radius: 10px;
+          border: 1px solid rgba(180, 152, 107, 0.3);
+          flex-shrink: 0;
+        }
+        .attach-doc-icon {
+          width: 44px; height: 44px;
+          border-radius: 10px;
+          background: rgba(180, 152, 107, 0.15);
+          border: 1px solid rgba(180, 152, 107, 0.3);
+          display: flex; align-items: center; justify-content: center;
+          color: var(--brass);
+          flex-shrink: 0;
+        }
+        .attach-info {
+          flex: 1; min-width: 0;
+        }
+        .attach-name {
+          font-size: 12px; font-weight: 500;
+          color: var(--off-white);
+          overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+        }
+        .attach-kind {
+          font-size: 10px;
+          color: rgba(246, 244, 242, 0.4);
+          margin-top: 2px;
+          letter-spacing: 0.02em;
+        }
+        .attach-remove {
+          position: absolute; top: 6px; right: 6px;
+          width: 22px; height: 22px;
+          border-radius: 50%;
+          border: none;
+          background: rgba(66, 62, 59, 0.9);
+          color: rgba(246, 244, 242, 0.6);
+          cursor: pointer;
+          display: flex; align-items: center; justify-content: center;
+          transition: all .2s;
+        }
+        .attach-remove:hover { color: var(--off-white); background: rgba(180, 152, 107, 0.3); }
+        .attach-send {
+          position: absolute; bottom: 6px; right: 6px;
+          width: 32px; height: 32px;
+          border-radius: 50%;
+          background: var(--brass);
+          color: var(--charcoal-dk);
+          border: none;
+          cursor: pointer;
+          display: flex; align-items: center; justify-content: center;
+          box-shadow: 0 4px 12px rgba(155, 127, 84, 0.4);
+          transition: all .2s;
+        }
+        .attach-send:hover:not(:disabled) { transform: translateY(-1px); }
+        .attach-send:disabled { opacity: .5; cursor: not-allowed; }
+
+        /* ─── ATTACH: bubble preview (user side) ─── */
+        .chat-attach-preview {
+          display: block;
+          max-width: 220px;
+          max-height: 220px;
+          border-radius: 12px;
+          margin-bottom: 8px;
+          border: 1px solid rgba(180, 152, 107, 0.3);
+        }
+        .chat-attach-file {
+          display: inline-flex; align-items: center; gap: 8px;
+          padding: 8px 12px;
+          margin-bottom: 8px;
+          background: rgba(46, 43, 40, 0.5);
+          border: 1px solid rgba(180, 152, 107, 0.3);
+          border-radius: 12px;
+          font-size: 12px;
+          color: var(--brass-lt);
+        }
+        .chat-attach-file svg { color: var(--brass); flex-shrink: 0; }
       `}</style>
     </div>
   );
