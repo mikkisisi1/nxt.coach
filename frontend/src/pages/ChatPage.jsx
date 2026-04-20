@@ -1,3 +1,10 @@
+/* =================================================================
+ * 🔒 FROZEN DIALOG WINDOW — 2026-02-20
+ * Окно диалога (ChatPage) согласовано пользователем и зафиксировано.
+ * Менять ТОЛЬКО по точечному запросу пользователя. Никаких массовых
+ * правок стилей, лэйаута, логики или переименований без явного указания.
+ * Любые улучшения — только с явного «да» пользователя.
+ * ================================================================= */
 import { useEffect, useRef, useState, Fragment } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { api, API } from "@/lib/api";
@@ -133,7 +140,7 @@ export default function ChatPage() {
           voice,
           language: "ru",
           session_id: sessionId,
-          provider: "openai",
+          provider: "mimo",
         }),
       });
       if (!resp.ok) return;

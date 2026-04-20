@@ -143,9 +143,17 @@ async def tts_endpoint(req: TTSRequest):
 
     try:
         if provider == "mimo":
-            audio_bytes = await synthesize_mimo(text, voice, language)
+            try:
+                audio_bytes = await synthesize_mimo(text, voice, language)
+            except Exception as e_mimo:
+                logger.warning(f"MiMo failed, falling back to OpenAI: {e_mimo}")
+                audio_bytes = await synthesize_openai(text, voice)
         else:
-            audio_bytes = await synthesize_openai(text, voice)
+            try:
+                audio_bytes = await synthesize_openai(text, voice)
+            except Exception as e_oa:
+                logger.warning(f"OpenAI TTS failed, falling back to MiMo: {e_oa}")
+                audio_bytes = await synthesize_mimo(text, voice, language)
 
         if not audio_bytes:
             raise HTTPException(502, "TTS провайдер вернул пустой ответ.")
