@@ -32,6 +32,32 @@ const SUBJECTS_MAP = {
   law: "Право / ОБЖ",
 };
 
+// ─── QUIZ CONFIG ───
+const QUIZ_INTRO = "Давай я уточню несколько вопросов — так я пойму, с чего нам начать. Это займёт полминуты.";
+
+const FOCUS_OPTIONS_BY_SUBJECT = {
+  math:        ["Арифметика", "Алгебра", "Геометрия", "Уравнения", "Функции", "Тригонометрия", "Подготовка к экзамену"],
+  programming: ["Основы", "Алгоритмы", "Python", "JavaScript", "Web", "ИИ и ML", "Проекты"],
+  physics:     ["Механика", "Электричество", "Оптика", "Термодинамика", "Задачи на экзамен"],
+  chemistry:   ["Неорганика", "Органика", "Реакции", "Задачи", "Экзамен"],
+  biology:     ["Клетка", "Генетика", "Анатомия", "Экология", "Экзамен"],
+  english:     ["Грамматика", "Разговорный", "Чтение", "Письмо", "Аудирование", "Экзамены"],
+  history:     ["Древний мир", "Средние века", "Новое время", "XX век", "Экзамен"],
+  literature:  ["Анализ текста", "Сочинения", "Классика", "Современная", "Экзамен"],
+  economics:   ["Макро", "Микро", "Финансы", "Бизнес", "Задачи"],
+  law:         ["ОБЖ", "Право РФ", "Конституция", "Экзамен"],
+};
+
+const buildQuiz = (subjectId) => [
+  { id: "age",   type: "single", prompt: "Сколько тебе лет?", options: ["10–13", "14–17", "18–21", "22+"] },
+  { id: "level", type: "single", prompt: "Как оцениваешь свой уровень по теме?", options: ["Начинающий", "Средний", "Продвинутый"] },
+  { id: "pace",  type: "single", prompt: "В каком темпе тебе комфортно заниматься?", options: ["Размеренный", "Обычный", "Ускоренный"] },
+  {
+    id: "focus", type: "multi", prompt: "Что хочешь подтянуть? Можно несколько + свой вариант.",
+    options: FOCUS_OPTIONS_BY_SUBJECT[subjectId] || ["Основы", "Практика", "Теория", "Экзамен"],
+  },
+];
+
 export default function ChatPage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -53,9 +79,13 @@ export default function ChatPage() {
   const [pendingAttach, setPendingAttach] = useState(null); // { file, kind, preview }
   const [uploading, setUploading] = useState(false);
 
-  // 0 = греетинг не отправлен, 1 = ждём имя, 2 = приветствие завершено
+  // 0 = греетинг не отправлен, 1 = ждём имя, 2 = приветствие завершено, 3 = квиз активен, 4 = квиз завершён
   const [onboardStep, setOnboardStep] = useState(0);
   const [studentName, setStudentName] = useState("");
+  const [quizIdx, setQuizIdx] = useState(-1);        // -1 = не начат, 0..N-1 = текущий вопрос, N = финал
+  const [quizAnswers, setQuizAnswers] = useState({});
+  const [multiSelected, setMultiSelected] = useState([]);
+  const [multiExtra, setMultiExtra] = useState("");
 
   const cameraInputRef = useRef(null);
   const galleryInputRef = useRef(null);
@@ -214,6 +244,125 @@ export default function ChatPage() {
   };
 
   const subjectLabel = SUBJECTS_MAP[subject] || "выбранный предмет";
+  const QUIZ = buildQuiz(subject);
+
+  // ── Квиз: показать следующий вопрос ──
+  const showQuizQuestion = (idx) => {
+    if (idx >= QUIZ.length) {
+      finishQuiz();
+      return;
+    }
+    const q = QUIZ[idx];
+    const id = Date.now() + idx * 17;
+    setMessages((prev) => [...prev, {
+      role: "assistant",
+      content: q.prompt,
+      id,
+      quiz: { id: q.id, type: q.type, options: q.options, answered: false },
+    }]);
+    playAudio(q.prompt, id);
+    setMultiSelected([]);
+    setMultiExtra("");
+  };
+
+  // ── Квиз: отметить ответ и перейти дальше ──
+  const answerSingle = (qId, option) => {
+    const nextAnswers = { ...quizAnswers, [qId]: option };
+    setQuizAnswers(nextAnswers);
+    setMessages((prev) => {
+      const last = [...prev];
+      for (let i = last.length - 1; i >= 0; i--) {
+        if (last[i].quiz && last[i].quiz.id === qId) {
+          last[i] = { ...last[i], quiz: { ...last[i].quiz, answered: true, picked: option } };
+          break;
+        }
+      }
+      return [...last, { role: "user", content: option, id: Date.now() + 1 }];
+    });
+    setTimeout(() => {
+      const nextIdx = quizIdx + 1;
+      setQuizIdx(nextIdx);
+      showQuizQuestionOrFinish(nextIdx, nextAnswers);
+    }, 280);
+  };
+
+  const answerMulti = (qId) => {
+    const combined = [
+      ...multiSelected,
+      ...(multiExtra.trim() ? [multiExtra.trim()] : []),
+    ];
+    if (combined.length === 0) return;
+    const value = combined.join(", ");
+    const nextAnswers = { ...quizAnswers, [qId]: combined };
+    setQuizAnswers(nextAnswers);
+    setMessages((prev) => {
+      const last = [...prev];
+      for (let i = last.length - 1; i >= 0; i--) {
+        if (last[i].quiz && last[i].quiz.id === qId) {
+          last[i] = { ...last[i], quiz: { ...last[i].quiz, answered: true, picked: combined } };
+          break;
+        }
+      }
+      return [...last, { role: "user", content: value, id: Date.now() + 1 }];
+    });
+    setMultiSelected([]);
+    setMultiExtra("");
+    setTimeout(() => {
+      const nextIdx = quizIdx + 1;
+      setQuizIdx(nextIdx);
+      showQuizQuestionOrFinish(nextIdx, nextAnswers);
+    }, 280);
+  };
+
+  const toggleMulti = (option) => {
+    setMultiSelected((prev) => prev.includes(option) ? prev.filter((x) => x !== option) : [...prev, option]);
+  };
+
+  // ── Квиз: финал — сводка + 3 кнопки ──
+  const finishQuiz = (finalAnswers = null) => {
+    const a = finalAnswers || quizAnswers;
+    const summary = [
+      a.age   && `возраст ${a.age}`,
+      a.level && `уровень — ${String(a.level).toLowerCase()}`,
+      a.pace  && `темп — ${String(a.pace).toLowerCase()}`,
+      a.focus && Array.isArray(a.focus) && a.focus.length
+        ? `фокус — ${a.focus.join(", ").toLowerCase()}`
+        : null,
+    ].filter(Boolean).join("; ");
+
+    const finalText = `Отлично. Вот что я понял: ${summary}. Этого достаточно. Я подготовлю план под твой уровень и темп — и мы начнём.`;
+    const fId = Date.now() + 999;
+    setMessages((prev) => [...prev, {
+      role: "assistant",
+      content: finalText,
+      id: fId,
+      finalActions: true,
+    }]);
+    playAudio(finalText, fId);
+    setOnboardStep(4);
+  };
+
+  // Показ следующего вопроса с учётом актуальных ответов (для финала)
+  const showQuizQuestionOrFinish = (idx, answersForFinal) => {
+    if (idx >= QUIZ.length) {
+      finishQuiz(answersForFinal);
+      return;
+    }
+    showQuizQuestion(idx);
+  };
+
+  // ── Действия финальных кнопок ──
+  const runFinalAction = (action) => {
+    if (action === "start") {
+      sendMessage(`Отлично, ${studentName || ""}, давай начнём первый урок. Объясни первую тему по списку, коротко и понятно.`);
+    } else if (action === "task") {
+      sendMessage("Дай мне одну задачу по нашей теме, чтобы я попробовал решить.");
+    } else if (action === "upload") {
+      setAttachOpen(true);
+    }
+    // Снять финальные кнопки с последнего пузыря, чтобы не давать повторно
+    setMessages((prev) => prev.map((m) => m.finalActions ? { ...m, finalActions: false } : m));
+  };
 
   const sendMessage = async (messageText) => {
     const text = messageText ?? input;
@@ -224,7 +373,7 @@ export default function ChatPage() {
     setInput("");
     setError("");
 
-    // ── Onboarding: ждём имя ──
+    // ── Onboarding шаг 1: ждём имя ──
     if (onboardStep === 1) {
       const name = extractName(userText);
       setStudentName(name);
@@ -239,10 +388,23 @@ export default function ChatPage() {
       return;
     }
 
+    // ── Onboarding шаг 2: любой ответ → запуск квиза ──
+    if (onboardStep === 2) {
+      const introId = Date.now() + 5;
+      setTimeout(() => {
+        setMessages((prev) => [...prev, { role: "assistant", content: QUIZ_INTRO, id: introId }]);
+        playAudio(QUIZ_INTRO, introId);
+        setOnboardStep(3);
+        setQuizIdx(0);
+        setTimeout(() => showQuizQuestion(0), 1200);
+      }, 350);
+      return;
+    }
+
+    // ── Обычный диалог ──
     setSending(true);
     try {
-      // Если знаем имя — подскажем модели (один раз, первым реальным сообщением)
-      const enrichedMessage = studentName && onboardStep === 2
+      const enrichedMessage = studentName && onboardStep >= 2
         ? `(Меня зовут ${studentName}) ${userText}`
         : userText;
       const { data } = await api.post("/chat", {
@@ -256,8 +418,6 @@ export default function ChatPage() {
       setMessages((prev) => [...prev, { role: "assistant", content: data.message, id: aiMsgId }]);
       setSending(false);
       playAudio(data.message, aiMsgId);
-      // После первого реального обмена больше не префиксим имя
-      if (studentName) setOnboardStep(3);
     } catch (e) {
       const detail = e?.response?.data?.detail || "Ошибка. Попробуй ещё раз.";
       setError(detail);
@@ -438,6 +598,77 @@ export default function ChatPage() {
                   </div>
                 )}
                 {msg.content}
+
+                {/* ── Quiz: single-choice options ── */}
+                {msg.quiz && msg.quiz.type === "single" && !msg.quiz.answered && (
+                  <div className="quiz-options" data-testid={`quiz-options-${msg.quiz.id}`}>
+                    {msg.quiz.options.map((opt) => (
+                      <button
+                        key={opt}
+                        className="quiz-opt-btn"
+                        onClick={() => answerSingle(msg.quiz.id, opt)}
+                        data-testid={`quiz-opt-${msg.quiz.id}-${opt}`}
+                      >
+                        {opt}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {/* ── Quiz: multi-choice + free text ── */}
+                {msg.quiz && msg.quiz.type === "multi" && !msg.quiz.answered && (
+                  <div className="quiz-multi" data-testid={`quiz-multi-${msg.quiz.id}`}>
+                    <div className="quiz-options">
+                      {msg.quiz.options.map((opt) => {
+                        const sel = multiSelected.includes(opt);
+                        return (
+                          <button
+                            key={opt}
+                            className={`quiz-opt-btn ${sel ? "selected" : ""}`}
+                            onClick={() => toggleMulti(opt)}
+                            data-testid={`quiz-opt-${msg.quiz.id}-${opt}`}
+                          >
+                            {sel && <span className="quiz-check">✓</span>}
+                            {opt}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <input
+                      type="text"
+                      className="quiz-extra"
+                      placeholder="Свой вариант…"
+                      value={multiExtra}
+                      onChange={(e) => setMultiExtra(e.target.value)}
+                      onKeyPress={(e) => { if (e.key === "Enter") answerMulti(msg.quiz.id); }}
+                      data-testid={`quiz-extra-${msg.quiz.id}`}
+                    />
+                    <button
+                      className="quiz-done-btn"
+                      disabled={multiSelected.length === 0 && !multiExtra.trim()}
+                      onClick={() => answerMulti(msg.quiz.id)}
+                      data-testid={`quiz-done-${msg.quiz.id}`}
+                    >
+                      Готово
+                    </button>
+                  </div>
+                )}
+
+                {/* ── Final action buttons ── */}
+                {msg.finalActions && (
+                  <div className="quiz-final-actions" data-testid="final-actions">
+                    <button className="final-btn primary" onClick={() => runFinalAction("start")} data-testid="final-start-btn">
+                      Начать первый урок
+                    </button>
+                    <button className="final-btn" onClick={() => runFinalAction("task")} data-testid="final-task-btn">
+                      Дай мне задачу
+                    </button>
+                    <button className="final-btn" onClick={() => runFinalAction("upload")} data-testid="final-upload-btn">
+                      Загрузить задание
+                    </button>
+                  </div>
+                )}
+
                 {msg.role === "assistant" && (
                   <button
                     className={`msg-speaker-btn ${playingMessageId === msg.id ? "playing" : ""} ${!voiceEnabled ? "muted" : ""}`}
@@ -1258,6 +1489,98 @@ export default function ChatPage() {
           color: var(--brass-lt);
         }
         .chat-attach-file svg { color: var(--brass); flex-shrink: 0; }
+
+        /* ─── QUIZ: option buttons ─── */
+        .quiz-options {
+          display: flex; flex-wrap: wrap; gap: 6px;
+          margin-top: 10px;
+        }
+        .quiz-opt-btn {
+          display: inline-flex; align-items: center; gap: 6px;
+          padding: 8px 14px;
+          border-radius: 999px;
+          background: rgba(66, 62, 59, 0.55);
+          border: 1px solid rgba(180, 152, 107, 0.45);
+          color: var(--off-white);
+          font-family: 'Inter', sans-serif;
+          font-size: 12px; font-weight: 500;
+          letter-spacing: -0.005em;
+          cursor: pointer;
+          transition: all .18s ease;
+          -webkit-tap-highlight-color: transparent;
+          animation: quizPop .22s cubic-bezier(.2,1.4,.4,1);
+        }
+        .quiz-opt-btn:hover {
+          border-color: var(--brass);
+          background: rgba(180, 152, 107, 0.2);
+          transform: translateY(-1px);
+        }
+        .quiz-opt-btn.selected {
+          background: var(--brass);
+          color: var(--charcoal-dk);
+          border-color: var(--brass);
+          font-weight: 600;
+        }
+        .quiz-check { font-size: 11px; font-weight: 800; }
+
+        @keyframes quizPop {
+          from { opacity: 0; transform: translateY(4px) scale(0.96); }
+          to   { opacity: 1; transform: translateY(0)  scale(1); }
+        }
+
+        .quiz-multi { margin-top: 10px; display: flex; flex-direction: column; gap: 10px; }
+        .quiz-extra {
+          width: 100%;
+          padding: 9px 12px;
+          border-radius: 14px;
+          background: rgba(66, 62, 59, 0.75);
+          border: 1px solid rgba(180, 152, 107, 0.35);
+          color: var(--off-white);
+          font-size: 12px;
+          font-family: 'Inter', sans-serif;
+          outline: none;
+          transition: border-color .15s;
+        }
+        .quiz-extra::placeholder { color: rgba(246, 244, 242, 0.38); }
+        .quiz-extra:focus { border-color: var(--brass); }
+        .quiz-done-btn {
+          align-self: flex-end;
+          padding: 8px 18px;
+          border-radius: 999px;
+          background: var(--brass);
+          color: var(--charcoal-dk);
+          border: none;
+          font-size: 12px; font-weight: 600;
+          cursor: pointer;
+          transition: transform .15s, opacity .2s;
+        }
+        .quiz-done-btn:hover:not(:disabled) { transform: translateY(-1px); }
+        .quiz-done-btn:disabled { opacity: .4; cursor: not-allowed; }
+
+        /* ─── FINAL ACTIONS ─── */
+        .quiz-final-actions {
+          margin-top: 12px;
+          display: flex; flex-wrap: wrap; gap: 6px;
+        }
+        .final-btn {
+          padding: 9px 14px;
+          border-radius: 999px;
+          background: rgba(66, 62, 59, 0.6);
+          border: 1px solid rgba(180, 152, 107, 0.45);
+          color: var(--off-white);
+          font-family: 'Inter', sans-serif;
+          font-size: 12px; font-weight: 500;
+          cursor: pointer;
+          transition: all .18s;
+          animation: quizPop .28s cubic-bezier(.2,1.4,.4,1);
+        }
+        .final-btn:hover { transform: translateY(-1px); border-color: var(--brass); }
+        .final-btn.primary {
+          background: var(--brass);
+          color: var(--charcoal-dk);
+          border-color: var(--brass);
+          font-weight: 600;
+        }
       `}</style>
     </div>
   );
