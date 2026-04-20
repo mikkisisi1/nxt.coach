@@ -137,7 +137,7 @@ export default function HomePage() {
 
         {/* Bottom caption */}
         <p className="home-caption" data-testid="home-caption">
-          Выбери предмет и преподавателя
+          ВЫБЕРИ ПРЕДМЕТ И ПРЕПОДАВАТЕЛЯ
         </p>
       </main>
 
@@ -414,11 +414,12 @@ export default function HomePage() {
           flex-shrink: 0;
           text-align: center;
           font-family: 'Inter', sans-serif;
-          font-size: 12px;
-          letter-spacing: .02em;
-          color: var(--muted-tan-dk);
+          font-size: 13px;
+          font-weight: 700;
+          letter-spacing: .16em;
+          color: var(--charcoal-dk);
           margin: 2px 0 0;
-          padding: 4px 0 4px;
+          padding: 6px 0 6px;
         }
 
         /* Чуть больший мобильный */
@@ -426,7 +427,7 @@ export default function HomePage() {
           .subject-label { font-size: 10.5px; }
           .subjects-grid .nxt-card { padding: 12px 10px !important; }
           .mentor-name-btn { font-size: 12px; padding: 8px 18px; bottom: 14px; }
-          .home-caption { font-size: 13px; }
+          .home-caption { font-size: 14px; }
         }
 
         /* ≥ 768px: tablet / desktop */
@@ -459,7 +460,7 @@ export default function HomePage() {
           .nxt-check { top: 10px !important; right: 10px !important; width: 22px !important; height: 22px !important; }
           .subject-label { font-size: 14px; }
 
-          .home-caption { font-size: 14px; padding: 8px 0 4px; }
+          .home-caption { font-size: 15px; padding: 8px 0 4px; }
         }
       `}</style>
     </div>
