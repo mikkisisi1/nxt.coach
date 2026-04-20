@@ -80,12 +80,12 @@ FISH_AUDIO_BASE_URL = "https://api.fish.audio"
 
 # Default voice references (recommended for professor personas, support RU).
 # Overridable via FISH_AUDIO_MALE_ID / FISH_AUDIO_FEMALE_ID env vars.
-FISH_DEFAULT_MALE_ID = "a1413e509138430c972242c676cd105d"   # Проф. Генри — глубокий
+FISH_DEFAULT_MALE_ID = "a23a7b1e5fdb472bba2afdd821cf6f4f"   # Проф. Генри — голос «Познер» (выбрал пользователь)
 FISH_DEFAULT_FEMALE_ID = "7bfc60c405ad4be68c643fb24e654fcb"  # Проф. Линда — тёплый
 
 FISH_PROFESSOR_STYLE = {
-    "male":   "[calm and measured]",          # Проф. Генри — сдержанный академический тон
-    "female": "[warm and cheerful]",          # Проф. Линда — тёплый, поддерживающий
+    "male":   "[professional, warm, attentive, calm and thoughtful]",   # Проф. Генри — живой, спокойный, тёплый
+    "female": "[warm and cheerful]",                                    # Проф. Линда — тёплый, поддерживающий
 }
 
 
@@ -97,6 +97,15 @@ def _fish_voice_id(voice: str) -> str:
 
 
 async def synthesize_fish(text: str, voice: str) -> bytes:
+    """Non-streaming variant (used by fallback chain)."""
+    chunks = []
+    async for ch in synthesize_fish_stream(text, voice):
+        chunks.append(ch)
+    return b"".join(chunks)
+
+
+async def synthesize_fish_stream(text: str, voice: str):
+    """Stream MP3 chunks from Fish Audio. Async generator."""
     key = os.environ.get("FISH_AUDIO_API_KEY", "").strip()
     if not key:
         raise HTTPException(503, "FISH_AUDIO_API_KEY не настроен в backend/.env")
@@ -110,7 +119,7 @@ async def synthesize_fish(text: str, voice: str) -> bytes:
         "reference_id": reference_id,
         "format": "mp3",
         "mp3_bitrate": 128,
-        "latency": "normal",
+        "latency": "balanced",
         "temperature": 0.65,
         "top_p": 0.7,
     }
@@ -121,14 +130,14 @@ async def synthesize_fish(text: str, voice: str) -> bytes:
     }
 
     async with httpx.AsyncClient(timeout=60.0) as client:
-        resp = await client.post(f"{FISH_AUDIO_BASE_URL}/v1/tts", json=payload, headers=headers)
-        if resp.status_code != 200:
-            logger.error(f"Fish Audio error: status={resp.status_code} body={resp.text[:300]}")
-            raise HTTPException(502, f"Fish Audio вернул ошибку: {resp.status_code}")
-        content = resp.content
-        if not content:
-            raise HTTPException(502, "Fish Audio: пустой ответ")
-        return content
+        async with client.stream("POST", f"{FISH_AUDIO_BASE_URL}/v1/tts", json=payload, headers=headers) as resp:
+            if resp.status_code != 200:
+                body = await resp.aread()
+                logger.error(f"Fish Audio error: status={resp.status_code} body={body[:300]!r}")
+                raise HTTPException(502, f"Fish Audio вернул ошибку: {resp.status_code}")
+            async for chunk in resp.aiter_bytes(chunk_size=4096):
+                if chunk:
+                    yield chunk
 
 
 async def synthesize_mimo(text: str, voice: str, language: str) -> bytes:
@@ -198,11 +207,20 @@ async def tts_endpoint(req: TTSRequest):
     language = req.language or "ru"
 
     try:
+        # Streaming path for Fish Audio (низкая задержка — первый чанк ~300 мс)
         if provider == "fish":
             try:
-                audio_bytes = await synthesize_fish(text, voice)
+                stream_gen = synthesize_fish_stream(text, voice)
+                logger.info(f"TTS | provider=fish (stream) | voice={voice} | chars={len(text)}")
+                return StreamingResponse(
+                    stream_gen,
+                    media_type="audio/mpeg",
+                    headers={"X-TTS-Provider": "fish", "Cache-Control": "no-cache"},
+                )
+            except HTTPException:
+                raise
             except Exception as e_fish:
-                logger.warning(f"Fish Audio failed, falling back to MiMo: {e_fish}")
+                logger.warning(f"Fish Audio stream failed, falling back to MiMo: {e_fish}")
                 try:
                     audio_bytes = await synthesize_mimo(text, voice, language)
                 except Exception as e_mimo:
