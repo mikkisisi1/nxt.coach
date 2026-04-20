@@ -53,6 +53,10 @@ export default function ChatPage() {
   const [pendingAttach, setPendingAttach] = useState(null); // { file, kind, preview }
   const [uploading, setUploading] = useState(false);
 
+  // 0 = греетинг не отправлен, 1 = ждём имя, 2 = приветствие завершено
+  const [onboardStep, setOnboardStep] = useState(0);
+  const [studentName, setStudentName] = useState("");
+
   const cameraInputRef = useRef(null);
   const galleryInputRef = useRef(null);
   const fileInputRef = useRef(null);
@@ -86,6 +90,24 @@ export default function ChatPage() {
   useEffect(() => {
     if (!subject) navigate("/");
   }, [subject, navigate]);
+
+  // ─── AUDIO GREETING on chat open ───
+  const greetingFirstText = voice === "female"
+    ? "Здравствуйте. Я — профессор Линда, ваша наставница. Как я могу к вам обращаться?"
+    : "Здравствуйте. Я — профессор Генри, ваш наставник. Как я могу к вам обращаться?";
+
+  useEffect(() => {
+    if (!subject) return;
+    if (onboardStep !== 0) return;
+    if (messages.length > 0) return;
+    const greetId = Date.now();
+    setMessages([{ role: "assistant", content: greetingFirstText, id: greetId }]);
+    setOnboardStep(1);
+    // Небольшая задержка, чтобы UI успел отрисоваться
+    const t = setTimeout(() => playAudio(greetingFirstText, greetId), 350);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [subject]);
 
   // ─── Pause 3s → running text ───
   useEffect(() => {
@@ -171,6 +193,29 @@ export default function ChatPage() {
     playAudio(text, messageId);
   };
 
+  // ── Извлечение имени из первого ответа ученика ──
+  const extractName = (raw) => {
+    let s = (raw || "").trim();
+    // Очистка пунктуации по краям
+    s = s.replace(/^[.,!?;:"'«»\s-]+/, "").replace(/[.,!?;:"'«»\s-]+$/, "");
+    // Популярные префиксы
+    s = s
+      .replace(/^меня\s+зовут\s+/i, "")
+      .replace(/^зовут\s+меня\s+/i, "")
+      .replace(/^я\s+[—–-]?\s*/i, "")
+      .replace(/^это\s+/i, "")
+      .replace(/^зови(?:те)?\s+меня\s+/i, "")
+      .replace(/^можно\s+/i, "")
+      .trim();
+    // Берём первое слово (имя)
+    const first = s.split(/\s+/)[0] || "";
+    if (!first) return "Друг";
+    // Capitalize
+    return first.charAt(0).toUpperCase() + first.slice(1).toLowerCase();
+  };
+
+  const subjectLabel = SUBJECTS_MAP[subject] || "выбранный предмет";
+
   const sendMessage = async (messageText) => {
     const text = messageText ?? input;
     if (!text || !text.trim() || sending) return;
@@ -179,11 +224,30 @@ export default function ChatPage() {
     setMessages((prev) => [...prev, { role: "user", content: userText, id: msgId }]);
     setInput("");
     setError("");
-    setSending(true);
 
+    // ── Onboarding: ждём имя ──
+    if (onboardStep === 1) {
+      const name = extractName(userText);
+      setStudentName(name);
+      const glad = voice === "female" ? "Рада" : "Рад";
+      const secondText = `${glad} знакомству, ${name}! Вижу, вы выбрали предмет «${subjectLabel}». Давайте для начала я задам несколько вопросов, чтобы понять ваш уровень знаний. Готовы?`;
+      const secondId = Date.now() + 1;
+      setTimeout(() => {
+        setMessages((prev) => [...prev, { role: "assistant", content: secondText, id: secondId }]);
+        playAudio(secondText, secondId);
+        setOnboardStep(2);
+      }, 350);
+      return;
+    }
+
+    setSending(true);
     try {
+      // Если знаем имя — подскажем модели (один раз, первым реальным сообщением)
+      const enrichedMessage = studentName && onboardStep === 2
+        ? `(Меня зовут ${studentName}) ${userText}`
+        : userText;
       const { data } = await api.post("/chat", {
-        message: userText,
+        message: enrichedMessage,
         session_id: sessionId,
         subject,
         voice,
@@ -193,6 +257,8 @@ export default function ChatPage() {
       setMessages((prev) => [...prev, { role: "assistant", content: data.message, id: aiMsgId }]);
       setSending(false);
       playAudio(data.message, aiMsgId);
+      // После первого реального обмена больше не префиксим имя
+      if (studentName) setOnboardStep(3);
     } catch (e) {
       const detail = e?.response?.data?.detail || "Ошибка. Попробуй ещё раз.";
       setError(detail);
