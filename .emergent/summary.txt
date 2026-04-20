@@ -1,0 +1,126 @@
+<analysis>**original_problem_statement:** 
+The user wants to build NXT.COACH, an AI-powered tutor application featuring two professors (Henry/male and Linda/female). The app must have a 2-page architecture (Home page and Chat page). The UI must strictly follow a provided 5-color palette, be mobile-first without horizontal scrolling, and exactly replicate the chat dialog mechanics from a provided GitHub repository (Xicon.online). The chat must support Text-to-Speech (TTS) via Fish Audio streaming, Speech-to-Text (STT), file/image attachments, and an interactive multi-step conversational onboarding quiz. Registration, authentication, and billing should be temporarily disabled for a test mode.
+
+**User's preferred language**: **Russian** (INSTRUCT NEXT AGENT: You MUST automatically detect the user's primary language from their messages inside the <trajectory> tag and INSTRUCT next agent to respond in the user's preferred language only. Proceed in Russian).
+
+**what currently exists?** 
+A fully functional MVP with FastAPI and React. The UI strictly adheres to the 5-color palette (Charcoal, Brass, Muted Tan, Warm Grey, Off-White) and fits mobile screens perfectly.  is a 1:1 logic and UI replica of the user's Xicon repo, featuring a dark modal, voice waves, running text, and a paperclip file attachment feature (PDF/DOCX/Images). TTS is powered by Fish Audio with streaming enabled, utilizing specific voices for Henry (Pozner) and Linda (Girl). An interactive, step-by-step onboarding quiz is fully implemented at the start of the chat. The Made with Emergent badge has been hidden per user request.
+
+**Last working item**: 
+    - Last item agent was working: Implementing the interactive conversational onboarding quiz. The user wanted specific questions to appear one-by-one after the initial audio greeting, with single-choice options auto-advancing (280ms) and multi-choice allowing custom inputs.
+    - Status: USER VERIFICATION PENDING
+    - Agent Testing Done: Y
+    - Which testing method agent to use? screenshot tool (verified UI states: age -> level -> pace -> final summary).
+    - User Testing Done: N
+
+**All Pending/In progress Issue list**: 
+None currently blocking. The quiz flow was just finished and needs user verification.
+
+**In progress Task List**:
+  - Task 1: **Onboarding Quiz Verification** (P0)
+     - Where to resume: Wait for the user to review the quiz logic and the provided summary.
+     - What will be achieved with this? Finalizes the conversational onboarding.
+     - Status: USER VERIFICATION PENDING
+     - Should Test frontend/backend/both after fix? Frontend
+     - Blocked on something: User feedback.
+
+**Upcoming and Future Tasks**:
+    Upcoming Tasks:
+    - **P1: Desktop Adaptability**: The UI is currently explicitly locked into a mobile-first vertical layout. The user previously requested to adapt it for all screen sizes eventually (потом адаптируем под все экраны).
+    Future Tasks:
+    - **P2: Re-enable Authentication & Billing**: The app is in test mode. JWT auth, registration flows, and payment tracking (Stripe/Robokassa) will need to be re-enabled when moving to production.
+
+**Completed work in this session**
+- Applied strict 5-color palette globally and removed scrolling (DONE)
+- Cloned logic from Xicon.online repo and created a 1:1 replica of the chat modal (DONE)
+- Removed Made with Emergent badge via CSS and JS MutationObserver (DONE)
+- Implemented file/image attachment (Paperclip icon) with  and  backend support (DONE)
+- Integrated Fish Audio TTS with chunked streaming, set as default (DONE)
+- Configured specific Fish Audio voices: Pozner for Henry, Girl for Linda (DONE)
+- Built interactive multi-step onboarding flow and quiz in ChatPage (DONE)
+
+**Earlier issues found/mentioned but not fixed**
+None. OpenAI TTS (via Emergent Key) was throwing 500 errors, but this was entirely bypassed by migrating primary TTS to Fish Audio via direct API keys as per user request.
+
+**Known issue recurrence from previous fork**
+  - Issue recurrence in previous fork: N/A
+  - Recurrence count: 0
+  - Status: RESOLVED
+
+**Code Architecture**
+
+
+**Key Technical Concepts**
+React.js (Frontend), FastAPI (Backend), MongoDB, OpenRouter API (LLM Chat), Fish Audio API (Streaming TTS), Emergent Integrations (STT), Tailwind/Custom CSS, / (Document parsing).
+
+**key DB schema**
+  - : {session_id, user_id, message_count, subject, voice, messages: [role, content]}
+
+**changes in tech stack**
+  - Added  and  to backend requirements for handling file attachments.
+  - Transitioned primary TTS provider to **Fish Audio** with HTTPX chunked  streaming.
+
+**All files of reference** 
+  -  & : Define the strictly enforced color palette and layout.
+  - : The core of the application. Contains the cloned Xicon logic, Web Speech API integration, file attachment UI, and the multi-step onboarding quiz. **NOTE: The UI layout of this file is explicitly LOCKED by the user. Only make targeted logic changes.**
+  - : Custom hook ported from the user's external repo.
+  - : Fish Audio streaming logic.
+  - : Handles  and  (file attachments).
+
+**Areas that need refactoring**: 
+  -  has become extremely large (>1200 lines) due to the merging of chat logic, Xicon animations, Web Speech API hooks, file attachment modals, and the new multi-step onboarding quiz. It functions perfectly but is dense. Do not refactor unless necessary to avoid breaking the locked UI.
+
+**key api endpoints**
+  - : Main conversation endpoint (OpenRouter).
+  - : File/document parsing and image analysis endpoint.
+  - : Text-to-Speech (Fish Audio streaming).
+
+**Critical Info for New Agent** 
+- **LOCKED UI**: The user explicitly ordered: сохрани и запрет на изменения всего окна диалога, только по моим правкам точечный (freeze and forbid changes to the entire dialog window, only targeted fixes). Do not redesign .
+- **Strict Palette**: The app must ONLY use the colors defined in : Off-White (), Warm Grey (), Muted Tan (), Antique Brass (), Charcoal ().
+- **Fish Audio Streaming**: TTS uses Fish Audio with  and chunked streaming. First byte arrives in ~70ms. Do not break the  generator in .
+- **Test Mode**: Authentication and payment walls are currently bypassed.
+- **Informal Tone**: The AI must address the user as ты (informal you) starting from the very first onboarding message.
+
+**documents and test reports created in this job** 
+  -  (Updated)
+
+**Last 10 User Messages and any pending HUMAN messages** 
+ 1. *User*: Requested strict color palette and removal of scrolling. (Completed)
+ 2. *User*: Shared GitHub link to . (Completed - repo cloned)
+ 3. *User*: Asked to port the exact chat window logic, running text, and wave animations from Xicon. (Completed)
+ 4. *User*: Refined request to make it a 1:1 copy of the Xicon UI dialog. (Completed)
+ 5. *User*: Asked to remove the Made with Emergent badge. (Completed)
+ 6. *User*: Requested replacing the camera icon with a paperclip for uploading photos/files. (Completed - backend parsing added)
+ 7. *User*: Noted the agent's voice was silent, asked to lock UI. (Completed - OpenAI was 500ing, switched to Xiaomi, locked UI).
+ 8. *User*: Provided Fish Audio key and specific models, asked for streaming. (Completed)
+ 9. *User*: Requested multi-step audio greeting, milky text color, removal of pause/second greeting, and shift to informal ты. (Completed)
+ 10. *User*: Requested a step-by-step onboarding quiz flow (Age, Level, Pace, Focus) with auto-advance and a final summary. (Completed - Pending user review)
+
+**Project Health Check:**
+- Broken: None.
+- Mocked: Auth & Payments (Test Mode).
+
+**3rd Party Integrations** 
+ - Fish Audio (TTS) — requires User API Key (Active, primary streaming)
+ - OpenRouter (Chat Completions) — requires User API Key (Active)
+ - Xiaomi MiMo API (TTS Fallback) — requires User API Key
+ - OpenAI Whisper-1 (STT) — uses Emergent LLM Key
+ - OpenAI Chat (Chat Fallback) — uses Emergent LLM Key
+
+**Testing status**
+  - Testing agent used after significant changes: NO (Iterative frontend changes made screenshot testing more effective).
+  - Troubleshoot agent used after agent stuck in loop: NO
+  - Test files created: None this session.
+  - Known regressions: None.
+
+**Credentials to test flow:**
+  - Keys for OpenRouter, Fish Audio, and Xiaomi are saved in .
+
+**What agent forgot to execute**
+The agent successfully fulfilled all immediate instructions, including the complex quiz flow. The desktop layout adaptation requested earlier in the session remains on the backlog.
+
+**Debugging checklist for current issue**
+    Issue: Verification of the Onboarding Quiz
+    Frontend files to check: 
+    Details: Ensure the step-by-step logic (state  progressing from 0 to 4) triggers the correct UI updates and sends the exact formatted summary back to the AI.</analysis>

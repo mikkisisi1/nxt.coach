@@ -12,7 +12,7 @@ import time
 BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', '').rstrip('/')
 if not BASE_URL:
     # Fallback for local testing
-    BASE_URL = "https://coach-ai-mobile.preview.emergentagent.com"
+    BASE_URL = "https://coach-onboard-test.preview.emergentagent.com"
 
 # Test credentials from test_credentials.md
 ADMIN_EMAIL = "admin@nxt.coach"
