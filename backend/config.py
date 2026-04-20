@@ -36,5 +36,4 @@ SUBJECTS = [
     {"id": "history",     "name": "История", "icon": "Landmark"},
     {"id": "literature",  "name": "Литература", "icon": "BookOpen"},
     {"id": "economics",   "name": "Экономика", "icon": "TrendingUp"},
-    {"id": "law",         "name": "Право / ОБЖ", "icon": "Scale"},
 ]
