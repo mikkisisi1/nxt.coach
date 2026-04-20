@@ -93,8 +93,8 @@ export default function ChatPage() {
 
   // ─── AUDIO GREETING on chat open ───
   const greetingFirstText = voice === "female"
-    ? "Здравствуйте. Я — профессор Линда, ваша наставница. Как я могу к вам обращаться?"
-    : "Здравствуйте. Я — профессор Генри, ваш наставник. Как я могу к вам обращаться?";
+    ? "Здравствуй. Я — профессор Линда, твоя наставница. Как я могу к тебе обращаться?"
+    : "Здравствуй. Я — профессор Генри, твой наставник. Как я могу к тебе обращаться?";
 
   useEffect(() => {
     if (!subject) return;
@@ -198,8 +198,9 @@ export default function ChatPage() {
     let s = (raw || "").trim();
     // Очистка пунктуации по краям
     s = s.replace(/^[.,!?;:"'«»\s-]+/, "").replace(/[.,!?;:"'«»\s-]+$/, "");
-    // Популярные префиксы
+    // Уберём частые приветствия в начале
     s = s
+      .replace(/^(здравствуй(?:те)?|привет(?:ик)?|здорово|салют|добрый\s+(?:день|вечер|утро)|доброго\s+(?:дня|вечера|утра))[\s,.!-]*/i, "")
       .replace(/^меня\s+зовут\s+/i, "")
       .replace(/^зовут\s+меня\s+/i, "")
       .replace(/^я\s+[—–-]?\s*/i, "")
@@ -207,10 +208,8 @@ export default function ChatPage() {
       .replace(/^зови(?:те)?\s+меня\s+/i, "")
       .replace(/^можно\s+/i, "")
       .trim();
-    // Берём первое слово (имя)
     const first = s.split(/\s+/)[0] || "";
     if (!first) return "Друг";
-    // Capitalize
     return first.charAt(0).toUpperCase() + first.slice(1).toLowerCase();
   };
 
@@ -230,7 +229,7 @@ export default function ChatPage() {
       const name = extractName(userText);
       setStudentName(name);
       const glad = voice === "female" ? "Рада" : "Рад";
-      const secondText = `${glad} знакомству, ${name}! Вижу, вы выбрали предмет «${subjectLabel}». Давайте для начала я задам несколько вопросов, чтобы понять ваш уровень знаний. Готовы?`;
+      const secondText = `${glad} знакомству, ${name}! Вижу, ты выбрал предмет «${subjectLabel}». Давай для начала я задам несколько вопросов, чтобы понять твой уровень знаний. Готов?`;
       const secondId = Date.now() + 1;
       setTimeout(() => {
         setMessages((prev) => [...prev, { role: "assistant", content: secondText, id: secondId }]);

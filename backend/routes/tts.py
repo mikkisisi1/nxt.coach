@@ -84,8 +84,8 @@ FISH_DEFAULT_MALE_ID = "a23a7b1e5fdb472bba2afdd821cf6f4f"   # Проф. Генр
 FISH_DEFAULT_FEMALE_ID = "691b6f447dca46a58f3f1e1c04217840"  # Проф. Линда — голос «Девушка» (выбрал пользователь)
 
 FISH_PROFESSOR_STYLE = {
-    "male":   "[professional, warm, attentive, calm and thoughtful]",   # Проф. Генри — живой, спокойный, тёплый
-    "female": "[professional, warm, attentive, calm and thoughtful]",   # Проф. Линда — те же настройки
+    "male":   "",   # Без принудительного стиля — естественная натуральная речь
+    "female": "",
 }
 
 
