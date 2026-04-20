@@ -81,11 +81,11 @@ FISH_AUDIO_BASE_URL = "https://api.fish.audio"
 # Default voice references (recommended for professor personas, support RU).
 # Overridable via FISH_AUDIO_MALE_ID / FISH_AUDIO_FEMALE_ID env vars.
 FISH_DEFAULT_MALE_ID = "a23a7b1e5fdb472bba2afdd821cf6f4f"   # Проф. Генри — голос «Познер» (выбрал пользователь)
-FISH_DEFAULT_FEMALE_ID = "7bfc60c405ad4be68c643fb24e654fcb"  # Проф. Линда — тёплый
+FISH_DEFAULT_FEMALE_ID = "691b6f447dca46a58f3f1e1c04217840"  # Проф. Линда — голос «Девушка» (выбрал пользователь)
 
 FISH_PROFESSOR_STYLE = {
     "male":   "[professional, warm, attentive, calm and thoughtful]",   # Проф. Генри — живой, спокойный, тёплый
-    "female": "[warm and cheerful]",                                    # Проф. Линда — тёплый, поддерживающий
+    "female": "[professional, warm, attentive, calm and thoughtful]",   # Проф. Линда — те же настройки
 }
 
 
